@@ -30,21 +30,21 @@ Rank the overall design quality of **our two sites** against every reference sit
 7. **Report.** English artifact page: ranking table, radar-style per-criterion comparison, evidence thumbnails, improvement lists. Korean summary in chat.
 
 ## 4. Rubric draft (to calibrate)
-Scale 1–5 with anchors; weights sum to 100.
+Scale 1–5 with anchors; weights sum to 100. Weights shifted toward visual design per 참치 (2026-11-30): entrance 12, palette 14, assets 14; IA 8, readability 6, mobile 5, polish 3.
 
 | # | Criterion | Weight | 1 (poor) | 3 (adequate) | 5 (excellent) |
 |---|---|---|---|---|---|
-| C1 | First impression and entrance | 10 | No entrance; generic header | Styled landing, little sense of a world | An entrance that sets the world's tone in under 5 s and is skippable |
-| C2 | Palette coherence (site colors vs. assets) | 12 | Site colors fight the art; 6+ unrelated hues | Mostly consistent, a few clashes | Palette drawn from the art; nothing floats |
+| C1 | First impression and entrance | 12 | No entrance; generic header | Styled landing, little sense of a world | An entrance that sets the world's tone in under 5 s and is skippable |
+| C2 | Palette coherence (site colors vs. assets) | 14 | Site colors fight the art; 6+ unrelated hues | Mostly consistent, a few clashes | Palette drawn from the art; nothing floats |
 | C3 | Visual hierarchy and clarity | 10 | Can't tell what matters | Clear headings, some clutter | One focal point per screen, clean grouping |
 | C4 | Typography | 8 | Default or mismatched fonts | Decent pairing, uneven sizes | Distinct, readable pairing that fits the genre; consistent scale |
-| C5 | Asset quality and consistency | 12 | Cheap icons, mixed styles | Good art, uneven UI assets | Art and UI assets share one style and finish |
+| C5 | Asset quality and consistency | 14 | Cheap icons, mixed styles | Good art, uneven UI assets | Art and UI assets share one style and finish |
 | C6 | World immersion (in-world UI) | 12 | Pure web template | Some themed touches | UI reads as objects from the world (books, cards, seals) |
 | C7 | Motion and transitions | 8 | Abrupt or noisy | Some transitions, inconsistent | Few, consistent, meaningful; respects reduced motion |
-| C8 | Information architecture and findability | 10 | Lost after two clicks | Navigable with effort | Any entity reachable in ≤3 steps; counts and cross-links |
-| C9 | Readability and accessibility | 8 | Low contrast, tiny targets | Mostly fine | Body contrast ≥4.5:1, 44 px targets, keyboard works |
-| C10 | Mobile experience | 6 | Broken or desktop-only | Works, cramped | Designed for the phone (thumb reach, swipe) |
-| C11 | Polish (errors, overflow, loading) | 4 | Visible bugs | Minor glitches | Zero console errors, no overflow, fast first paint |
+| C8 | Information architecture and findability | 8 | Lost after two clicks | Navigable with effort | Any entity reachable in ≤3 steps; counts and cross-links |
+| C9 | Readability and accessibility | 6 | Low contrast, tiny targets | Mostly fine | Body contrast ≥4.5:1, 44 px targets, keyboard works |
+| C10 | Mobile experience | 5 | Broken or desktop-only | Works, cramped | Designed for the phone (thumb reach, swipe) |
+| C11 | Polish (errors, overflow, loading) | 3 | Visible bugs | Minor glitches | Zero console errors, no overflow, fast first paint |
 
 ## 5. Model split
 - Capture and automated checks: Haiku
@@ -53,9 +53,9 @@ Scale 1–5 with anchors; weights sum to 100.
 - Tie-break pass: Fable as advisor if 참치 sets it (`/advisor fable`)
 
 ## 6. Questions for 참치 (asked when they come up)
-- Q1 (now): Which two sites? Assumed BLACKOUT and Raeon.
-- Q2 (now): Which references? URLs are needed for 루미아, INFERNO, 탐정아카데미19th, and the six BLACKOUT captures (only screenshots are kept).
-- Q3 (now): Weights — keep the draft, or emphasize something?
+- Q1 — answered: BLACKOUT and Raeon.
+- Q2 — answered: 참치 will resend URLs for every reference; all are captured fresh under the same conditions.
+- Q3 — answered: emphasize visual design (weights updated in §4).
 - Q4 (step 3): Calibration scores for 3 criteria × 2 sites.
 - Q5 (step 6): Which improvements to actually build, and in what order.
 
