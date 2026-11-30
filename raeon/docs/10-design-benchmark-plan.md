@@ -1,0 +1,71 @@
+# 10. Design Quality Benchmark — Work Plan (2026-11-30)
+
+Language: the benchmark itself (rubric, judge prompts, scores, report) is written in English. Chat with 참치 stays in Korean.
+
+## 1. Goal
+Rank the overall design quality of **our two sites** against every reference site used so far, using explicit, anchored criteria, and turn the gaps into a prioritized improvement list for each of our sites.
+
+- Our sites (assumed, to confirm in Q1): **BLACKOUT** (repo root) and **Raeon** (`raeon/`).
+- Reference sites (from `docs/01-analysis.md` and earlier BLACKOUT work): Reise 여명의 시작, 별을 삼킨 헌터, 왕립 루미아 아카데미 총람, INFERNO, 탐정아카데미19th, plus the six sites captured for BLACKOUT (`scratchpad/refs`: bac, gram, kr1, kr2, mand, pink) if 참치 wants them in (Q2).
+
+## 2. What the prompt-engineering research says, and how this plan uses it
+| Finding | Source | Applied here |
+|---|---|---|
+| Define success criteria and an empirical test before writing prompts | Anthropic, *Prompting best practices* | Rubric with anchored levels and a calibration round with 참치 (step 3) comes before any scoring |
+| Separate instructions, context, examples and inputs with XML tags; be explicit, use direct verbs | Anthropic docs and *Best practices for prompt engineering for 2026* | Judge prompt uses `<rubric>`, `<site>`, `<screenshots>`, `<output_format>` blocks |
+| 3–5 examples improve consistency | Anthropic docs (multishot) | Each criterion gets short anchor examples taken from real screenshots (one low, one mid, one high) |
+| Direct (pointwise) scoring suits specific criteria; pairwise suits subjective, overall judgments | *Am I More Pointwise or Pairwise?* (arXiv 2602.02219), 2024 study (arXiv 2410.00873) | Criterion scores are pointwise; the final overall rank also uses pairwise comparisons |
+| Judges prefer the first option shown; mitigate by swapping order and averaging | same papers | Every pairwise comparison runs twice with A/B swapped |
+| Rubric option order itself biases scores; balanced permutations reduce it | arXiv 2602.02219 | Score scale is presented in two orders (1→5 and 5→1) across passes |
+| Length and concreteness bias | *A Survey on LLM-as-a-Judge* (arXiv 2411.15594) | Judges must cite visible evidence before scoring; word count of evidence is capped |
+| Design quality has no single standard; use weighted dimensions with anchored levels; aesthetics splits into visual clarity and visual richness | UCF thesis (2005), Smashing Magazine heuristic reviews, UICrit, frontend benchmarks | Rubric below mixes clarity and richness criteria, with explicit weights |
+
+## 3. Process
+1. **Capture (Haiku).** Same viewports for every site: desktop 1440×900, mobile iPhone 13. Same view set per site where it exists: landing/entrance, home, a list page, a detail page, map, the site's signature feature, one transition mid-frame. Record console errors, overflow, load time. Store under `scratchpad/bench/<site>/`.
+2. **Rubric draft (main session).** The draft in §4.
+3. **Calibration with 참치.** 참치 scores 3 criteria for 2 sites (about 5 minutes). If the judges disagree with 참치 by more than 1 point, rewrite that criterion's anchors. Repeat once.
+4. **Pointwise scoring.** Two independent judge passes per site (different models: Opus and Sonnet), scale order permuted between passes. Each criterion: evidence first (≤40 words, pointing to a screenshot), then the score. If the two passes differ by ≥2, a third pass (Fable advisor if available) breaks the tie.
+5. **Pairwise ranking.** Overall "Which site is the better-designed fantasy world-introduction site?" for every pair that includes one of our sites, run twice with order swapped. Combine with weighted pointwise totals into one rank.
+6. **Improvement list.** For each of our two sites: the criteria where a reference beats us by ≥1 point, what that reference does (screenshot), and a concrete change, tagged impact (H/M/L) × effort (S/M/L). Top 10 per site.
+7. **Report.** English artifact page: ranking table, radar-style per-criterion comparison, evidence thumbnails, improvement lists. Korean summary in chat.
+
+## 4. Rubric draft (to calibrate)
+Scale 1–5 with anchors; weights sum to 100.
+
+| # | Criterion | Weight | 1 (poor) | 3 (adequate) | 5 (excellent) |
+|---|---|---|---|---|---|
+| C1 | First impression and entrance | 10 | No entrance; generic header | Styled landing, little sense of a world | An entrance that sets the world's tone in under 5 s and is skippable |
+| C2 | Palette coherence (site colors vs. assets) | 12 | Site colors fight the art; 6+ unrelated hues | Mostly consistent, a few clashes | Palette drawn from the art; nothing floats |
+| C3 | Visual hierarchy and clarity | 10 | Can't tell what matters | Clear headings, some clutter | One focal point per screen, clean grouping |
+| C4 | Typography | 8 | Default or mismatched fonts | Decent pairing, uneven sizes | Distinct, readable pairing that fits the genre; consistent scale |
+| C5 | Asset quality and consistency | 12 | Cheap icons, mixed styles | Good art, uneven UI assets | Art and UI assets share one style and finish |
+| C6 | World immersion (in-world UI) | 12 | Pure web template | Some themed touches | UI reads as objects from the world (books, cards, seals) |
+| C7 | Motion and transitions | 8 | Abrupt or noisy | Some transitions, inconsistent | Few, consistent, meaningful; respects reduced motion |
+| C8 | Information architecture and findability | 10 | Lost after two clicks | Navigable with effort | Any entity reachable in ≤3 steps; counts and cross-links |
+| C9 | Readability and accessibility | 8 | Low contrast, tiny targets | Mostly fine | Body contrast ≥4.5:1, 44 px targets, keyboard works |
+| C10 | Mobile experience | 6 | Broken or desktop-only | Works, cramped | Designed for the phone (thumb reach, swipe) |
+| C11 | Polish (errors, overflow, loading) | 4 | Visible bugs | Minor glitches | Zero console errors, no overflow, fast first paint |
+
+## 5. Model split
+- Capture and automated checks: Haiku
+- Judge pass B and per-site evidence notes: Sonnet
+- Rubric, judge pass A, pairwise ranking, synthesis, report: main session (Opus)
+- Tie-break pass: Fable as advisor if 참치 sets it (`/advisor fable`)
+
+## 6. Questions for 참치 (asked when they come up)
+- Q1 (now): Which two sites? Assumed BLACKOUT and Raeon.
+- Q2 (now): Which references? URLs are needed for 루미아, INFERNO, 탐정아카데미19th, and the six BLACKOUT captures (only screenshots are kept).
+- Q3 (now): Weights — keep the draft, or emphasize something?
+- Q4 (step 3): Calibration scores for 3 criteria × 2 sites.
+- Q5 (step 6): Which improvements to actually build, and in what order.
+
+## 7. Sources
+- Anthropic, Prompting best practices — https://platform.claude.com/en/docs/build-with-claude/prompt-engineering/claude-prompting-best-practices
+- Anthropic, Best practices for prompt engineering for 2026 — https://claude.com/resources/articles/best-practices-for-prompt-engineering
+- Am I More Pointwise or Pairwise? — https://arxiv.org/html/2602.02219
+- Pointwise vs. pairwise user study — https://arxiv.org/pdf/2410.00873v2
+- A Survey on LLM-as-a-Judge — https://arxiv.org/pdf/2411.15594
+- Autorubric — https://arxiv.org/html/2603.00077
+- UICrit — https://arxiv.org/pdf/2407.08850
+- A Guide To Heuristic Website Reviews — https://smashingmagazine.com/2011/12/a-guide-to-heuristic-website-reviews
+- Heuristics for informational websites (UCF) — https://stars.library.ucf.edu/etd/278
