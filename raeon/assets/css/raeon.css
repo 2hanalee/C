@@ -10,6 +10,7 @@
   --parch: #E9DFC8;        /* 양피지: 책장, 먹 위 글자 */
   --gold: #C9A45C;         /* 금박: 테두리, 강조 */
   --warn: #B8463A;         /* 경고: 위험, 봉인 */
+  --rift: #599AC4;         /* 균열: 균열 마물과 균열 문헌에만 쓰는 여섯째 색(11월 30일 참치 결정) */
   /* 다섯 색의 농담(새 색이 아니다) */
   --parch-hi: #F3ECDC;     /* 도판을 끼운 밝은 종이 */
   --parch-lo: #D9CBAE;     /* 책등 쪽 그늘 */
@@ -197,7 +198,7 @@ a.plate-card:hover { transform: translateY(-2px); box-shadow: 0 20px 36px -18px 
 .plate-frame .risk { display: flex; align-items: center; justify-content: space-between; margin: .7rem 0 .5rem; padding: .45rem .2rem; border-top: 1px solid rgba(201, 164, 92, .5); border-bottom: 1px solid rgba(201, 164, 92, .5); color: var(--parch-70); }
 .plate-frame .risk strong { font-family: var(--f-latin); font-size: 1.9rem; font-weight: 700; line-height: 1; color: var(--gold); }
 .plate-frame .risk strong.high { color: var(--warn); }
-.plate-frame .risk strong.rift { color: var(--gold); text-shadow: 0 0 12px rgba(201, 164, 92, .7); }
+.plate-frame .risk strong.rift { color: var(--rift); text-shadow: 0 0 12px rgba(89, 154, 196, .75); }
 .plate-frame .label { font-size: .85rem; color: var(--gold); }
 .plate-frame p.line { margin-top: .25rem; font-size: .95rem; line-height: 1.75; color: var(--parch); }
 .plate-frame .src { margin-top: .7rem; text-align: center; font-size: .76rem; color: var(--gold); }
@@ -210,7 +211,7 @@ a.plate-card:hover { transform: translateY(-2px); box-shadow: 0 20px 36px -18px 
 @media (min-width: 1100px) { .plates { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* 연애록과 균열 문헌은 색 대신 문장과 괘선으로 나눈다 */
 .plate-card.romance .plate-frame { box-shadow: inset 0 0 0 1px rgba(201, 164, 92, .6), inset 0 0 0 4px var(--plate), inset 0 0 0 5px rgba(201, 164, 92, .3), inset 0 0 0 8px var(--plate), inset 0 0 0 9px rgba(201, 164, 92, .18); }
-.plate-card.rift .plate-frame { background: radial-gradient(ellipse at 50% 0%, rgba(184, 70, 58, .22), var(--plate) 70%); }
+.plate-card.rift .plate-frame { background: radial-gradient(ellipse at 50% 0%, rgba(89, 154, 196, .22), var(--plate) 70%); box-shadow: inset 0 0 0 1px rgba(89, 154, 196, .55), inset 0 0 0 5px var(--plate), inset 0 0 0 6px rgba(89, 154, 196, .25); }
 
 /* 등급 사다리 */
 .ladder { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px; margin: 1rem 0 .4rem; font-family: var(--f-latin); }
@@ -319,7 +320,7 @@ a.plate-card:hover { transform: translateY(-2px); box-shadow: 0 20px 36px -18px 
 .spine::before { content: ""; position: absolute; left: .55rem; top: .8rem; bottom: .8rem; width: 2px; background: var(--gold); opacity: .7; }
 .spine.maghi::before { box-shadow: 4px 0 0 rgba(201, 164, 92, .7); }
 .spine.romance::before { box-shadow: 4px 0 0 rgba(201, 164, 92, .7), 8px 0 0 rgba(201, 164, 92, .7); }
-.spine.rift::before { background: var(--warn); }
+.spine.rift::before { background: var(--rift); }
 .spine:hover { transform: translateY(-3px); }
 .spine b { font-family: var(--f-title); font-weight: 400; font-size: 1.15rem; line-height: 1.35; color: var(--gold); }
 .spine span { font-family: var(--f-ui); font-size: .78rem; color: var(--parch-70); }
@@ -604,3 +605,8 @@ body[data-book="maghi"] .leaf { background-image: var(--mapgrid); background-siz
 .intro-latin { position: absolute; left: 0; right: 0; top: 82%; text-align: center; font-size: .66rem; }
 .intro.s2 .intro-anchor { filter: drop-shadow(0 0 14px rgba(243, 220, 156, .95)) brightness(1.15); }
 .intro-back { background: url("../img/ui/tome-endpaper.webp") center / cover no-repeat; }
+
+/* 균열은 파랑(여섯째 색). 균열 마물, 균열 문헌, 균열 장소에만 */
+.bookv.rift .bk-unmeasured b { color: var(--rift); }
+.bookv.rift .bk-ribbon { filter: hue-rotate(185deg) saturate(.8) drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
+.spine.rift b { color: #8FBEDC; }
