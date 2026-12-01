@@ -29,31 +29,41 @@ Rank the overall design quality of **our two sites** against every reference sit
 6. **Improvement list.** For each of our two sites: the criteria where a reference beats us by ≥1 point, what that reference does (screenshot), and a concrete change, tagged impact (H/M/L) × effort (S/M/L). Top 10 per site.
 7. **Report.** English artifact page: ranking table, radar-style per-criterion comparison, evidence thumbnails, improvement lists. Korean summary in chat.
 
-## 4. Rubric draft (to calibrate)
-Scale 1–5 with anchors; weights sum to 100. Weights shifted toward visual design per 참치 (2026-11-30): entrance 12, palette 14, assets 14; IA 8, readability 6, mobile 5, polish 3.
+## 4. Rubric v2 (genre-neutral, 2026-12-01)
+Scale 1–5; weights sum to 100. v1 anchors restated our own Raeon spec (book UI, palette from cards, skippable entrance), so a site could score 5 just by being Raeon. v2 anchors describe outcomes any genre can reach: a phone OS, a school register or an SNS clone can earn a 5 on immersion. Two criteria came from 참치's notes on 자료1/자료2 (generic "AI-looking" finish; empty desktop margins on interior pages).
 
-| # | Criterion | Weight | 1 (poor) | 3 (adequate) | 5 (excellent) |
+| # | Criterion | W | 1 | 3 | 5 |
 |---|---|---|---|---|---|
-| C1 | First impression and entrance | 12 | No entrance; generic header | Styled landing, little sense of a world | An entrance that sets the world's tone in under 5 s and is skippable |
-| C2 | Palette coherence (site colors vs. assets) | 14 | Site colors fight the art; 6+ unrelated hues | Mostly consistent, a few clashes | Palette drawn from the art; nothing floats |
-| C3 | Visual hierarchy and clarity | 10 | Can't tell what matters | Clear headings, some clutter | One focal point per screen, clean grouping |
-| C4 | Typography | 8 | Default or mismatched fonts | Decent pairing, uneven sizes | Distinct, readable pairing that fits the genre; consistent scale |
-| C5 | Asset quality and consistency | 14 | Cheap icons, mixed styles | Good art, uneven UI assets | Art and UI assets share one style and finish |
-| C6 | World immersion (in-world UI) | 12 | Pure web template | Some themed touches | UI reads as objects from the world (books, cards, seals) |
-| C7 | Motion and transitions | 8 | Abrupt or noisy | Some transitions, inconsistent | Few, consistent, meaningful; respects reduced motion |
-| C8 | Information architecture and findability | 8 | Lost after two clicks | Navigable with effort | Any entity reachable in ≤3 steps; counts and cross-links |
-| C9 | Readability and accessibility | 6 | Low contrast, tiny targets | Mostly fine | Body contrast ≥4.5:1, 44 px targets, keyboard works |
-| C10 | Mobile experience | 5 | Broken or desktop-only | Works, cramped | Designed for the phone (thumb reach, swipe) |
-| C11 | Polish (errors, overflow, loading) | 3 | Visible bugs | Minor glitches | Zero console errors, no overflow, fast first paint |
+| C1 | Entrance and first impression | 10 | Lands on a generic header or a blank gate | A styled landing that hints at the world | The first 5 seconds establish the world's tone and premise; the visitor knows what this world is and wants to go in |
+| C2 | Color coherence | 12 | Site colors clash with the artwork; many unrelated hues | Mostly consistent, a few clashing accents | One controlled palette; UI colors and artwork look like they belong together on every screen |
+| C3 | Hierarchy and layout (incl. wide screens) | 10 | No focal point; desktop interior pages are a narrow column in empty space | Clear headings; some clutter or dead space | Every screen has one focal point and clean grouping; the full desktop width is used intentionally on interior pages too |
+| C4 | Typography | 8 | Default or mismatched fonts, flat size scale | Decent pairing, uneven scale | A distinctive, readable pairing that fits the genre, with a consistent scale and deliberate display type |
+| C5 | Asset quality and consistency | 12 | Stock icons or mixed styles; obvious placeholders | Good key art, uneven UI assets | Key art and UI assets share one style and finish |
+| C6 | World immersion | 10 | Reads as a web template | Some themed touches | The interface itself reads as an object from the world (any form: documents, devices, books, apps) |
+| C7 | Motion and transitions | 8 | Abrupt changes or noisy, distracting motion | Some transitions, inconsistent | Few, consistent transitions that carry meaning; nothing blocks reading |
+| C8 | Information architecture | 6 | Lost after two clicks | Navigable with effort | Any entity reachable in ≤3 steps; clear cross-links |
+| C9 | Readability and accessibility | 6 | Low contrast, tiny targets | Mostly fine | Comfortable body text, good contrast, ≥44 px targets |
+| C10 | Mobile experience | 3 | Broken or desktop-only | Works but cramped | Feels designed for the phone |
+| C11 | Polish | 3 | Visible bugs, broken images, overflow | Minor glitches | No visible defects (load time is not scored) |
+| C12 | Distinctiveness (not generic) | 12 | Looks like a default AI/template build: stock gradients, glassy cards, Tailwind defaults, Lucide icons used as decoration, generic sparkle | Some original choices, some template residue | A visual identity you would recognize from one cropped screenshot |
 
-## 5. Model split
-- Capture and automated checks: Haiku
-- Judge pass B and per-site evidence notes: Sonnet
-- Rubric, judge pass A, pairwise ranking, synthesis, report: main session (Opus)
-- Tie-break pass: Fable as advisor if 참치 sets it (`/advisor fable`)
+Weight change vs. v1 (참치 asked for visual emphasis, then for more weight on distinctiveness, 2026-12-01): entrance 12→10, palette 14→12, assets 14→12, immersion 12→10, IA 8→6, mobile 5→3, +C12 distinctiveness 12. Readability 6 and polish 3 are unchanged.
+
+### Calibration test (before any real scoring)
+The judge must reproduce 참치's verdicts on two items without seeing them:
+- 자료1, BLACKOUT wireframe v0: structure (C3, C8) high; typography (C4), assets (C5) and distinctiveness (C12) low.
+- 자료2, 그렇다 해도 마법소녀다!: entrance (C1), typography (C4) and color (C2) high; desktop interior layout (C3) low.
+If it does not, rewrite those anchors and rerun.
+
+## 5. Model split and blinding
+- Capture (filmstrips, interior pages, post-gate token extraction): a Sonnet subagent. Gate handling needs judgment, so not Haiku.
+- Judging: **fresh subagents only**, given a pack of neutral site IDs (S01…S10), full-resolution screenshots, filmstrips and token data. They get no repo access and no hint which sites are ours. Pass A: Opus subagent. Pass B: Sonnet subagent. Tie-break when A and B differ by ≥2: a fresh Fable subagent.
+- The main session only assembles the packs, aggregates the scores and writes the report. It does not score, because it built one of the sites.
+- Third-party screenshots and art stay in the scratchpad or the private report artifact, never in git (public repo).
 
 ## 6. Questions for 참치 (asked when they come up)
-- Q1 — answered: BLACKOUT and Raeon.
+- Q1 — answered: BLACKOUT (repo-root site) and Raeon. The BLACKOUT wireframe v0 (자료1) is a calibration item only, not ranked.
+- Q2b — answered: eight references: Reise, 별을 삼킨 헌터, 왕립 루미아 아카데미 총람, INFERNO, 탐정아카데미19th, 그렇다 해도 마법소녀다!, MANDATUM, GRAM.
 - Q2 — answered: 참치 will resend URLs for every reference; all are captured fresh under the same conditions.
 - Q3 — answered: emphasize visual design (weights updated in §4).
 - Q4 (step 3): Calibration scores for 3 criteria × 2 sites.

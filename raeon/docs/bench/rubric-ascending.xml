@@ -1,0 +1,60 @@
+<criterion id="C1" name="Entrance and first impression">
+  <level score="1">Lands on a generic header or a blank gate</level>
+  <level score="3">A styled landing that hints at the world</level>
+  <level score="5">The first 5 seconds establish the world's tone and premise; the visitor knows what this world is and wants to go in</level>
+</criterion>
+<criterion id="C2" name="Color coherence">
+  <level score="1">Site colors clash with the artwork; many unrelated hues</level>
+  <level score="3">Mostly consistent, a few clashing accents</level>
+  <level score="5">One controlled palette; UI colors and artwork look like they belong together on every screen</level>
+</criterion>
+<criterion id="C3" name="Hierarchy and layout (incl. wide screens)">
+  <level score="1">No focal point; desktop interior pages are a narrow column in empty space</level>
+  <level score="3">Clear headings; some clutter or dead space</level>
+  <level score="5">Every screen has one focal point and clean grouping; the full desktop width is used intentionally on interior pages too</level>
+</criterion>
+<criterion id="C4" name="Typography">
+  <level score="1">Default or mismatched fonts, flat size scale</level>
+  <level score="3">Decent pairing, uneven scale</level>
+  <level score="5">A distinctive, readable pairing that fits the genre, with a consistent scale and deliberate display type</level>
+</criterion>
+<criterion id="C5" name="Asset quality and consistency">
+  <level score="1">Stock icons or mixed styles; obvious placeholders</level>
+  <level score="3">Good key art, uneven UI assets</level>
+  <level score="5">Key art and UI assets share one style and finish</level>
+</criterion>
+<criterion id="C6" name="World immersion">
+  <level score="1">Reads as a web template</level>
+  <level score="3">Some themed touches</level>
+  <level score="5">The interface itself reads as an object from the world (any form: documents, devices, books, apps)</level>
+</criterion>
+<criterion id="C7" name="Motion and transitions">
+  <level score="1">Abrupt changes or noisy, distracting motion</level>
+  <level score="3">Some transitions, inconsistent</level>
+  <level score="5">Few, consistent transitions that carry meaning; nothing blocks reading</level>
+</criterion>
+<criterion id="C8" name="Information architecture">
+  <level score="1">Lost after two clicks</level>
+  <level score="3">Navigable with effort</level>
+  <level score="5">Any entity reachable in ≤3 steps; clear cross-links</level>
+</criterion>
+<criterion id="C9" name="Readability and accessibility">
+  <level score="1">Low contrast, tiny targets</level>
+  <level score="3">Mostly fine</level>
+  <level score="5">Comfortable body text, good contrast, ≥44 px targets</level>
+</criterion>
+<criterion id="C10" name="Mobile experience">
+  <level score="1">Broken or desktop-only</level>
+  <level score="3">Works but cramped</level>
+  <level score="5">Feels designed for the phone</level>
+</criterion>
+<criterion id="C11" name="Polish">
+  <level score="1">Visible bugs, broken images, overflow</level>
+  <level score="3">Minor glitches</level>
+  <level score="5">No visible defects (load time is not scored)</level>
+</criterion>
+<criterion id="C12" name="Distinctiveness (not generic)">
+  <level score="1">Looks like a default AI/template build: stock gradients, glassy cards, Tailwind defaults, Lucide icons used as decoration, generic sparkle</level>
+  <level score="3">Some original choices, some template residue</level>
+  <level score="5">A visual identity you would recognize from one cropped screenshot</level>
+</criterion>
