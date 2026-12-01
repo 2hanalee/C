@@ -1,0 +1,14 @@
+| # | Criterion | W | 1 | 2 (only where defined) | 3 | 5 |
+|---|---|---|---|---|---|---|
+| C1 | Entrance and first impression | 10 | No entrance, or a gate that only asks for a click and shows nothing of the world |  | A styled entrance that sets a mood but says little about the world | The entrance sequence (text, character lines, imagery or motion) establishes the world's tone and premise and makes the visitor want to go in |
+| C2 | Color coherence | 12 | Site colors clash with the artwork; many unrelated hues |  | Mostly consistent, a few clashing accents | One controlled palette; UI colors and artwork look like they belong together on every screen |
+| C3 | Hierarchy and layout (incl. wide screens) | 10 | No focal point; screens feel random | Interior desktop pages leave wide side margins as bare background (no imagery, texture or design element), or content sits in a narrow strip | Clear headings; some clutter or dead space | Every screen has one focal point and clean grouping; the full desktop width is used intentionally on interior pages too |
+| C4 | Typography | 8 | Fonts set plainly at default sizes; no display type at all | Correct and readable, but nothing about the lettering is designed: common fonts set plainly | One deliberate typographic move (for example a treated display title) while the rest is plain | Display type is treated deliberately throughout (scale contrast, lettering treatment, spacing) and the type gives the site its own voice |
+| C5 | Asset quality and consistency | 12 | Stock icons or mixed styles; obvious placeholders |  | Good key art, uneven UI assets | Key art and UI assets share one style and finish |
+| C6 | World immersion | 10 | Reads as a web template |  | Some themed touches | The interface itself reads as an object from the world (any form: documents, devices, books, apps) |
+| C7 | Motion and transitions | 8 | Abrupt changes or noisy, distracting motion |  | Some transitions, inconsistent | Few, consistent transitions that carry meaning; nothing blocks reading |
+| C8 | Information architecture | 6 | Lost after two clicks |  | Navigable with effort | Any entity reachable in three steps or fewer; clear cross-links |
+| C9 | Readability and accessibility | 6 | Low contrast, tiny targets |  | Mostly fine | Comfortable body text, good contrast, targets of 44 px or more |
+| C10 | Mobile experience | 3 | Broken or desktop-only |  | Works but cramped | Feels designed for the phone |
+| C11 | Polish | 3 | Visible bugs, broken images, overflow |  | Minor glitches | No visible defects (load time is not scored) |
+| C12 | Distinctiveness (not generic) | 12 | Looks like a default AI or template build: stock gradients, glassy cards, generic line icons used as decoration, generic sparkle, untreated common fonts |  | Some original choices, some template residue | A visual identity you would recognize from one cropped screenshot |

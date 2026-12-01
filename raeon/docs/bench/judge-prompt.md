@@ -15,13 +15,17 @@ Score the site in the pack below on each criterion of the rubric. Look at every 
 
 <pack>
 Folder: {{PACK_DIR}}
-- film-entrance/: the first 8 seconds of a first visit, frames at the time in the file name (t050 = 0.5 s).
+- film-entrance/: the first 8 seconds of a first visit, no clicks, frames at the time in the file name (t050 = 0.5 s).
+- film-gate/: what happens after that, while the visitor passes the entrance gate (click, swipe or wait) until the first content screen; the number in the file name is seconds since load. This is part of the entrance.
 - desktop/: viewport and full-page screenshots at 1440 px wide, home and interior pages.
 - film-nav/: frames after clicking a navigation item (n0200 = 200 ms after the click).
 - mobile/: iPhone-sized screenshots.
 - tokens.json: measured colors, fonts, font sizes, icon usage, running animations, console errors, mobile overflow.
 - notes.md: what each file shows and how the entrance gate was passed.
 Read images with your Read tool. Do not open anything outside this folder, and do not search the web.
+
+You must open every file in this list before scoring, and list them in the "viewed" field of your output:
+{{FILES}}
 </pack>
 
 <rubric scale_order="{{SCALE_ORDER}}">
@@ -31,16 +35,20 @@ Read images with your Read tool. Do not open anything outside this folder, and d
 <rules>
 - Score what is visible, not what the site might intend. If a criterion cannot be judged from the pack, score it 3 and say "insufficient evidence".
 - Do not reward the amount of content or the length of pages. A small site can score 5; a huge one can score 1.
+- C1 covers the whole entrance, from first load to the first content screen, including the gate and the sequence it triggers (film-entrance and film-gate). A click gate is neither a plus nor a minus in itself.
 - Judge motion (C1, C7) from the frame sequences, not from guesses about code.
+- Judge C2–C8 and C12 from the screenshots only. Use tokens.json only for C9–C11. A common font family or a common framework is not evidence by itself; judge how things look.
 - For C3, look specifically at the desktop interior pages: is the 1440 px width used, or is there a narrow column in empty space?
-- For C12, name the concrete template signs you see (default gradients, glassy cards, framework-default buttons, generic icon sets used as decoration, stock sparkle), or the concrete choices that make it recognizable.
+- For C4, judge treatment, not family names: a common font can score high when the lettering is designed (scale contrast, treatment, spacing).
+- For C12, name the concrete template signs you see in the screenshots, or the concrete choices that make it recognizable.
+- Use level 2 where the rubric defines it; otherwise 2 and 4 are in-between scores.
 - Keep each evidence note to 40 words or fewer. Write the evidence before the score.
 - Do not compare with other sites; you only see this one.
 </rules>
 
 <output_format>
 Return only JSON:
-{"site":"{{SITE_ID}}","scores":{"C1":{"evidence":"…","score":n}, … "C12":{…}},
+{"site":"{{SITE_ID}}","viewed":["film-entrance/t050.png", …],"scores":{"C1":{"evidence":"…","score":n}, … "C12":{…}},
  "strengths":["…","…","…"],
  "weaknesses":["…","…","…"]}
 </output_format>

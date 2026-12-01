@@ -55,6 +55,12 @@ The judge must reproduce 참치's verdicts on two items without seeing them:
 - 자료2, 그렇다 해도 마법소녀다!: entrance (C1), typography (C4) and color (C2) high; desktop interior layout (C3) low.
 If it does not, rewrite those anchors and rerun.
 
+### Calibration log
+- Round 1 (rubric v2): misses on C4 (both judges rated the wireframe's plain typography 4), C3 for S06 (both 3, 참치 says poor), C1 for S06 (capture gap: the post-gate dialogue sequence was not in the pack), C8 for S11 (a static board cannot be navigated; target dropped as an artifact of the test item). Sonnet's S11 pass was void (viewed 11 of 41 files).
+- Fixes: real-time video capture (screenshots drifted by seconds on heavy pages); `film-gate/` frames from the same video; image hosts allowed so references show real art; rubric v3 (`bench/rubric-v3-table.md`): C1 covers the whole entrance, a defined level 2 for C3 (bare desktop margins) and C4 (common fonts set plainly), C4 judged on treatment not font names, C2–C8 and C12 judged from screenshots only, tokens only for C9–C11; explicit file list and `viewed` array per judge.
+- 참치's reference scores for S06 (2026-12-01): typography 5, desktop interior layout 2, distinctiveness 4. S11 numbers were not given; its targets stay qualitative (structure good, typography and decoration generic).
+- Stop rule: one revision, one rerun, then the rubric is frozen; remaining one-point misses are reported as low-confidence.
+
 ## 5. Model split and blinding
 - Capture (filmstrips, interior pages, post-gate token extraction): a Sonnet subagent. Gate handling needs judgment, so not Haiku.
 - Judging: **fresh subagents only**, given a pack of neutral site IDs (S01…S10), full-resolution screenshots, filmstrips and token data. They get no repo access and no hint which sites are ours. Pass A: Opus subagent. Pass B: Sonnet subagent. Tie-break when A and B differ by ≥2: a fresh Fable subagent.

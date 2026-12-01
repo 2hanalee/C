@@ -1,7 +1,7 @@
 <criterion id="C1" name="Entrance and first impression">
-  <level score="5">The first 5 seconds establish the world's tone and premise; the visitor knows what this world is and wants to go in</level>
-  <level score="3">A styled landing that hints at the world</level>
-  <level score="1">Lands on a generic header or a blank gate</level>
+  <level score="5">The entrance sequence (text, character lines, imagery or motion) establishes the world's tone and premise and makes the visitor want to go in</level>
+  <level score="3">A styled entrance that sets a mood but says little about the world</level>
+  <level score="1">No entrance, or a gate that only asks for a click and shows nothing of the world</level>
 </criterion>
 <criterion id="C2" name="Color coherence">
   <level score="5">One controlled palette; UI colors and artwork look like they belong together on every screen</level>
@@ -11,12 +11,14 @@
 <criterion id="C3" name="Hierarchy and layout (incl. wide screens)">
   <level score="5">Every screen has one focal point and clean grouping; the full desktop width is used intentionally on interior pages too</level>
   <level score="3">Clear headings; some clutter or dead space</level>
-  <level score="1">No focal point; desktop interior pages are a narrow column in empty space</level>
+  <level score="2">Interior desktop pages leave wide side margins as bare background (no imagery, texture or design element), or content sits in a narrow strip</level>
+  <level score="1">No focal point; screens feel random</level>
 </criterion>
 <criterion id="C4" name="Typography">
-  <level score="5">A distinctive, readable pairing that fits the genre, with a consistent scale and deliberate display type</level>
-  <level score="3">Decent pairing, uneven scale</level>
-  <level score="1">Default or mismatched fonts, flat size scale</level>
+  <level score="5">Display type is treated deliberately throughout (scale contrast, lettering treatment, spacing) and the type gives the site its own voice</level>
+  <level score="3">One deliberate typographic move (for example a treated display title) while the rest is plain</level>
+  <level score="2">Correct and readable, but nothing about the lettering is designed: common fonts set plainly</level>
+  <level score="1">Fonts set plainly at default sizes; no display type at all</level>
 </criterion>
 <criterion id="C5" name="Asset quality and consistency">
   <level score="5">Key art and UI assets share one style and finish</level>
@@ -34,12 +36,12 @@
   <level score="1">Abrupt changes or noisy, distracting motion</level>
 </criterion>
 <criterion id="C8" name="Information architecture">
-  <level score="5">Any entity reachable in ≤3 steps; clear cross-links</level>
+  <level score="5">Any entity reachable in three steps or fewer; clear cross-links</level>
   <level score="3">Navigable with effort</level>
   <level score="1">Lost after two clicks</level>
 </criterion>
 <criterion id="C9" name="Readability and accessibility">
-  <level score="5">Comfortable body text, good contrast, ≥44 px targets</level>
+  <level score="5">Comfortable body text, good contrast, targets of 44 px or more</level>
   <level score="3">Mostly fine</level>
   <level score="1">Low contrast, tiny targets</level>
 </criterion>
@@ -56,5 +58,5 @@
 <criterion id="C12" name="Distinctiveness (not generic)">
   <level score="5">A visual identity you would recognize from one cropped screenshot</level>
   <level score="3">Some original choices, some template residue</level>
-  <level score="1">Looks like a default AI/template build: stock gradients, glassy cards, Tailwind defaults, Lucide icons used as decoration, generic sparkle</level>
+  <level score="1">Looks like a default AI or template build: stock gradients, glassy cards, generic line icons used as decoration, generic sparkle, untreated common fonts</level>
 </criterion>
