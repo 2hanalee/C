@@ -1,42 +1,6 @@
 window.RAEON = window.RAEON || {};
 window.RAEON.secrets = [
   {
-    "id": "limos-identity",
-    "title": "리모스의 정체",
-    "owners": [
-      "limos",
-      "estelle"
-    ],
-    "level": "sealed",
-    "unlock": null,
-    "text": "",
-    "note": "존재만 암시"
-  },
-  {
-    "id": "holy-sword-cost",
-    "title": "성검의 대가",
-    "owners": [
-      "kail",
-      "brigitte"
-    ],
-    "level": "open",
-    "unlock": null,
-    "text": "성검은 용사에게 주어지는 힘의 원천이자 대가를 요구하는 계약의 매개체다. 성검은 사용자의 감정을 서서히 흡수해 힘으로 바꾼다. 강한 힘을 쓸수록 사용자는 감정을 조금씩 잃고, 그 끝에는 이른 죽음을 맞는다. 성검은 이 사실을 누구에게도 알려주지 않는다.\n지금의 소유자는 백섬의 용사 카일이다. 카일이 죽으면 성검은 예비 용사 브리지트에게 간다.",
-    "note": "공개 가능(세계 설정)"
-  },
-  {
-    "id": "elasion-montepiana",
-    "title": "엘라시온과 몬테피아나 가문",
-    "owners": [
-      "elasion",
-      "ellen"
-    ],
-    "level": "sealed",
-    "unlock": null,
-    "text": "",
-    "note": "존재만 암시"
-  },
-  {
     "id": "church-corruption",
     "title": "교단의 비리",
     "owners": [
@@ -174,7 +138,7 @@ window.RAEON.secrets = [
   },
   {
     "id": "limos-truth",
-    "title": "리모스의 정체(내용)",
+    "title": "리모스의 정체",
     "owners": [
       "limos",
       "estelle"
@@ -189,7 +153,7 @@ window.RAEON.secrets = [
   },
   {
     "id": "elasion-truth",
-    "title": "엘라시온과 몬테피아나 가문(내용)",
+    "title": "엘라시온과 몬테피아나 가문",
     "owners": [
       "elasion",
       "ellen"

@@ -13,6 +13,7 @@
     return '<a class="plate-card' + (big ? "" : " mini") + '" href="#place-' + p.id + '">' +
       '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + " 장소 카드. 위험도 " + esc(p.grade) + ". " + esc(p.desc) + '" loading="lazy" width="1534" height="1024"></a>';
   };
+  var gradeMeaning = function (p) { var t = U.placeGradeMeaning(p); return t ? " · " + esc(t) : ""; };
   var regionLink = function (r) { return '<a href="#' + r.id + '">' + esc(r.name) + "</a>"; };
 
   var mapHtml = function (pressed) {
@@ -70,7 +71,7 @@
     var monsters = (r.monsters || []).map(function (m) {
       var hit = monsterByName[m.name];
       var label = esc(m.name) + " <span class=\"grade-stamp monster\">" + esc(m.grade) + "</span>";
-      return "<li>" + (hit && U.isOpen(hit) ? '<a href="bestiary.html#' + hit.id + '"><b>' + label + "</b><em>" + (hit.book === "romance" ? "연애록" : hit.book === "101" ? "총해록 제" + hit.no + "항" : "") + "</em></a>" : '<span class="row"><b>' + label + "</b></span>") + "</li>";
+      return "<li>" + (hit && U.isOpen(hit) ? '<a href="bestiary.html#' + hit.id + '"><b>' + label + "</b><em>" + (hit.book === "romance" ? "연애록" : hit.book === "101" ? (hit.extra ? "총해록 번외" : "총해록 제" + hit.no + "항") : "") + "</em></a>" : '<span class="row"><b>' + label + "</b></span>") + "</li>";
     }).join("");
     var routes = (R.routes || []).filter(function (x) { return (x.links || []).indexOf(r.id) !== -1; });
     var stories = (r.stories || []).map(function (s) {
@@ -102,11 +103,11 @@
     document.title = p.name + " · 라에온";
     var r = regionById[p.region];
     app.innerHTML =
-      '<div class="on-sky hero"><nav class="crumbs"><a class="back" href="' + (r ? "#" + r.id : "#list") + '">' + (r ? esc(r.name) + "(으)로 돌아가기" : "지도로 돌아가기") + "</a></nav>" +
+      '<div class="on-sky hero"><nav class="crumbs"><a class="back" href="' + (r ? "#" + r.id : "#list") + '">' + (r ? esc(r.name) + U.josa(r.name, "로", "으로") + " 돌아가기" : "지도로 돌아가기") + "</a></nav>" +
       '<div class="band maghi"><b>' + esc(p.source || "산적 마그히와 대해") + "</b><span>" + esc(KIND[p.kind] || "장소") + "</span></div>" +
       '<h1 class="page-title">' + esc(p.name) + '</h1><p><button type="button" class="btn book-open" data-book-open="maghi" data-book-at="place:' + esc(p.id) + '">책으로 펼쳐 보기</button></p>' +
-      '<div class="plate-card" style="margin-top:1rem"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + " 장소 카드" + '" width="1534" height="1024"></div></div>' +
-      '<div class="leaf"><dl class="form" style="margin-top:0"><dt>위험도</dt><dd>' + esc(p.grade) + "</dd><dt>지역</dt><dd>" + (r ? regionLink(r) : "어느 나라에도 속하지 않습니다") + "</dd><dt>상세설명</dt><dd>" + U.linkTerms(esc(p.desc)) + "</dd></dl></div>";
+      '<div class="plate-card" style="margin-top:1rem"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + " 장소 카드. " + esc(p.desc) + '" width="1534" height="1024"></div></div>' +
+      '<div class="leaf"><dl class="form" style="margin-top:0"><dt>위험도</dt><dd>' + esc(p.grade) + gradeMeaning(p) + "</dd><dt>지역</dt><dd>" + (r ? regionLink(r) : "어느 나라에도 속하지 않습니다") + "</dd><dt>종류</dt><dd>" + esc(KIND[p.kind] || "장소") + "</dd><dt>수록</dt><dd>" + esc(p.source || "산적 마그히와 대해 발췌") + "</dd></dl></div>";
   };
 
   var route = function () {

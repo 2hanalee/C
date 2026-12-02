@@ -392,7 +392,7 @@ window.RAEON.places = [
     "region": "demon-realm",
     "kind": "special",
     "grade": "S",
-    "desc": "무수했던 전투의 흔적만이 잔존하는 고유한 옥좌. 누군가의 시선이 그곳을 향해 고정된다면, 반드시…",
+    "desc": "무수했던 전투의 흔적만이 잔존하는 고유한 옥좌. 누군가의 시선이 그곳을 향해 고정된다면, 반드시 그곳의 빈 옥좌를 마주하게 된다.",
     "source": "산적 마그히와 대해 발췌",
     "image": "assets/img/regions/throne-room.webp"
   }

@@ -23,7 +23,7 @@
   var point = function (s, p, i) {
     var r = regions[p.region];
     var read = U.reached(s.id, p.id);
-    var people = r ? (r.characters || []).slice(0, 6).map(who).join("") : "";
+    var people = (p.cast || []).map(who).join("");
     var danger = r ? (r.monsters || []).slice().sort(function (a, b) { return "FDCBAS".indexOf(b.grade[0]) - "FDCBAS".indexOf(a.grade[0]); }).slice(0, 3)
       .map(function (m) { return esc(m.name) + "(" + esc(m.grade) + ")"; }).join(", ") : "";
     var num = s.id === 1 ? (i === 0 ? "◆" : String(i)) : String(i + 1);
@@ -31,7 +31,7 @@
       '<div class="art-strip" style="background-image:url(' + U.art.region(p.region || "funda") + ')"><span class="num">' + num + "</span><div>" +
         (r ? '<span class="where">' + esc(r.title) + "</span>" : '<span class="where">당신의 선택</span>') + "<h3>" + esc(p.title) + "</h3></div></div>" +
       '<div class="page">' +
-      "<p>" + U.linkTerms(esc(p.summary)) + (p.draft ? '<span class="draft-tag">초안</span>' : "") + "</p>" +
+      "<p>" + U.linkTerms(esc(p.summary)) + "</p>" +
       (people ? '<p class="cast" aria-label="이 장에서 만나는 사람">' + people + "</p>" : "") +
       (danger ? '<p class="ui" style="font-size:.82rem;color:var(--marker)">이 장의 위험: ' + danger + "</p>" : "") +
       '<p class="links">' + (r ? '<a href="atlas.html#' + r.id + '">이 장의 지역 펼치기 →</a>' : "") + "</p>" +

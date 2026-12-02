@@ -21,13 +21,14 @@
   };
 
   /* ── 책 만들기: 항목 목록. 0번은 언제나 목차 ── */
+  var ord = function (m) { return m.extra ? 10000 : (m.no || 0); };
   var monsterEntries = function (kind) {
     var list = (R.monsters || []).filter(function (m) { return m.book === kind; }).sort(function (a, b) {
-      return (a.no || 0) - (b.no || 0) || GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade);
+      return ord(a) - ord(b) || GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade);
     });
     return list.map(function (m, i) {
       var open = U.isOpen(m);
-      var unit = kind === "101" && m.no ? "제" + m.no + "항" : kind === "romance" ? "제" + (i + 1) + "장" : "단편 " + (i + 1);
+      var unit = kind === "101" && m.extra ? "번외" : kind === "101" && m.no ? "제" + m.no + "항" : kind === "romance" ? "제" + (i + 1) + "장" : "단편 " + (i + 1);
       return { id: m.id, m: m, unit: unit, art: U.art.monster(m), toc: open ? m.name : "봉인된 항목", tocSub: open ? m.grade : "", type: "monster" };
     });
   };
@@ -107,15 +108,15 @@
         return side === "left" ? sealL + folio(i * 2) : side === "right" ? sealR + folio(i * 2 + 1) : sealL + sealR;
       }
       var where = (m.regions || []).filter(function (id) { return regionById[id]; }).map(function (id) { return regionById[id].name; });
-      var L = '<p class="bk-kicker">도판 ' + esc(m.no || i) + "</p>" +
+      var L = '<p class="bk-kicker">도판 ' + esc(m.extra ? "번외" : (m.no || i)) + "</p>" +
         '<figure class="bk-plate">' + (m.image ? '<img src="' + esc(m.image) + '" alt="' + esc(m.name) + ' 도감 카드" width="1200" height="800">' : drawnPlate(m)) + "</figure>" +
-        '<p class="bk-caption">도판 ' + esc(m.no || i) + ". " + esc(m.name) + (where.length ? ", " + esc(where.join("·")) : "") + "</p>";
+        '<p class="bk-caption">도판 ' + esc(m.extra ? "번외" : (m.no || i)) + ". " + esc(m.name) + (where.length ? ", " + esc(where.join("·")) : "") + "</p>";
       var whereLinks = (m.regions || []).filter(function (id) { return regionById[id]; }).map(function (id) { return '<a href="atlas.html#' + esc(id) + '">' + esc(regionById[id].name) + "</a>"; }).join(" · ");
       var named = peopleLinks(m.named);
       var Rt = '<p class="bk-kicker">' + esc(e.unit) + " · " + esc(bk.short) + "</p>" +
         '<h2 class="bk-title">' + esc(m.quoted ? "‘" + m.name + "’" : m.name) + "</h2>" + (m.en ? '<p class="bk-en">' + esc(m.en) + "</p>" : "") +
         ladder(m.grade) +
-        '<p class="bk-label">상세설명' + (m.draft ? ' <span class="draft-tag">초안</span>' : "") + "</p>" +
+        '<p class="bk-label">상세설명</p>' +
         '<p class="bk-line' + (m.quoted ? " quoted" : "") + '">' + esc(m.line) + "</p>" +
         '<dl class="bk-dl"><dt>사는 곳</dt><dd>' + (whereLinks || (b.kind === "rift" ? "균열 주변" : "기록되지 않음")) + "</dd>" +
         (named ? "<dt>알려진 개체</dt><dd>" + named + "</dd>" : "") + "</dl>" +
@@ -141,14 +142,14 @@
     place: function (e, side, b, i) {
       var p = e.p, r = e.r;
       var L = '<p class="bk-kicker">' + esc(KIND[p.kind] || "장소") + "</p>" +
-        '<figure class="bk-tip"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + ' 장소 카드" width="1534" height="1024"></figure>' +
+        '<figure class="bk-tip"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + ' 장소 카드. ' + esc(p.desc) + '" width="1534" height="1024"></figure>' +
         '<div class="bk-locrow">' + locator(r) + '<p class="bk-caption">' + (r ? esc(r.name) + "의 " + esc(KIND[p.kind] || "장소") : "어느 나라에도 속하지 않는 땅") + "</p></div>";
       var back = r ? b.entries.map(function (x) { return x.r === r && x.type === "region"; }).indexOf(true) : -1;
       var Rt = '<p class="bk-kicker">' + (r ? esc(r.name) + " · " : "") + "장소 " + esc(p.no) + "</p>" +
         '<h2 class="bk-title">' + esc(p.name) + "</h2>" +
         '<p class="bk-risk"><span>위험도</span><b>' + esc(p.grade) + "</b></p>" +
-        '<p class="bk-line">' + esc(p.desc) + "</p>" +
-        (r ? '<dl class="bk-dl"><dt>이 지역의 마물</dt><dd>' + (monsterLinks(r) || "기록되지 않음") + "</dd></dl>" : "") +
+        (U.placeGradeMeaning(p) ? '<p class="bk-line">' + esc(U.placeGradeMeaning(p)) + "</p>" : "") +
+        '<dl class="bk-dl"><dt>종류</dt><dd>' + esc(KIND[p.kind] || "장소") + "</dd>" + (r ? "<dt>이 지역의 마물</dt><dd>" + (monsterLinks(r) || "기록되지 않음") + "</dd>" : "") + "</dl>" +
         '<p class="bk-src">' + esc(p.source || BOOKS.maghi.src) + (back > -1 ? ' · <button type="button" class="bk-inline" data-goto="' + back + '">' + esc(r.name) + " 장으로</button>" : "") + "</p>";
       return side === "left" ? L + folio(i * 2) : side === "right" ? Rt + folio(i * 2 + 1) : L + Rt;
     },

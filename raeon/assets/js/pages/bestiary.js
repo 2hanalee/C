@@ -15,6 +15,7 @@
   };
   var state = { book: "101", grade: "", region: "", q: "" };
 
+ var ord = function (m) { return m.extra ? 10000 : (m.no || 0); };
   var nameOf = function (m) { return m.quoted ? "‘" + m.name + "’" : m.name; };
   var crest = crestImg;
 
@@ -22,7 +23,7 @@
     var b = BOOK[m.book] || BOOK["101"];
     if (m.image) return '<img src="' + esc(m.image) + '" alt="' + esc(m.name) + " 도감 카드. 위험도 " + esc(m.grade) + ". " + esc(m.line) + '" loading="lazy" width="1200" height="800">';
     return '<div class="plate-frame"><div class="crest" aria-hidden="true">' + crest(m) + "</div>" +
-      (m.book === "101" && m.no ? '<p class="en">제' + m.no + "항</p>" : "") +
+      (m.book === "101" && (m.no || m.extra) ? '<p class="en">' + (m.extra ? "번외" : "제" + m.no + "항") + "</p>" : "") +
       "<h3>" + esc(nameOf(m)) + "</h3>" + (m.en ? '<p class="en">' + esc(m.en) + "</p>" : "") +
       '<div class="risk"><span>위험도</span><strong class="' + U.gradeClass(m.grade) + '">' + esc(m.grade) + "</strong></div>" +
       (mini ? "" : '<p class="label">상세설명</p><p class="line">' + esc(m.line) + '</p><p class="src">' + b.src + "</p>") + "</div>";
@@ -42,7 +43,7 @@
       var q = state.q.trim();
       if (q && (m.name + " " + (m.en || "") + " " + (U.isOpen(m) ? m.line : "")).indexOf(q) === -1) return false;
       return true;
-    }).sort(function (a, b) { return (a.no || 0) - (b.no || 0) || GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade); });
+    }).sort(function (a, b) { return ord(a) - ord(b) || GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade); });
   };
 
   var renderResults = function () {
@@ -59,11 +60,12 @@
     U.setBg(U.art.book(state.book));
     document.title = b.short + " · 라에온";
     var inBook = all.filter(function (m) { return m.book === state.book; });
+    var extras = inBook.filter(function (m) { return m.extra; }).length;
     var regionIds = [];
     inBook.forEach(function (m) { (m.regions || []).forEach(function (r) { if (regionIds.indexOf(r) === -1) regionIds.push(r); }); });
     var humanoids = ["라미아", "세이렌", "하피", "아라크네", "스킬라", "메두사"].filter(function (n) { return all.some(function (m) { return m.book === "romance" && m.name === n; }); }).join(", ");
     app.innerHTML =
-      '<div class="band ' + b.band + '"><b>' + esc(b.title) + "</b><span>" + inBook.length + "종</span></div>" +
+      '<div class="band ' + b.band + '"><b>' + esc(b.title) + "</b><span>" + (extras ? (inBook.length - extras) + "종 · 번외 " + extras + "종" : inBook.length + "종") + "</span></div>" +
       '<h1 class="page-title">마물 도감</h1>' +
       '<p class="lead">세 권의 책이 마물을 나눠 맡습니다. 총해록은 사람의 모습이 아닌 마물을, 노바카사의 연애록은 사람의 모습을 한 마물을, 균열 문헌은 균열 너머에서 온 것들을 다룹니다.</p>' +
       '<p><button type="button" class="btn book-open" data-book-open="' + esc(state.book) + '">책으로 펼쳐 보기</button></p>' +
@@ -103,11 +105,10 @@
     }).join("");
     var same = all.filter(function (x) { return x.book === m.book && x.grade === m.grade && x.id !== m.id && U.isOpen(x); }).slice(0, 8);
     app.innerHTML =
-      '<nav class="crumbs"><a class="back" href="' + back + '">' + b.short + '(으)로 돌아가기</a><button type="button" class="btn book-open" data-book-open="' + esc(m.book) + '" data-book-at="' + esc(m.id) + '">책으로 펼쳐 보기</button></nav>' +
-      '<div class="band ' + b.band + '"><b>' + esc(b.title) + "</b><span>" + (m.no ? "제" + m.no + "항" : "") + "</span></div>" +
+      '<nav class="crumbs"><a class="back" href="' + back + '">' + b.short + U.josa(b.short, "로", "으로") + ' 돌아가기</a><button type="button" class="btn book-open" data-book-open="' + esc(m.book) + '" data-book-at="' + esc(m.id) + '">책으로 펼쳐 보기</button></nav>' +
+      '<div class="band ' + b.band + '"><b>' + esc(b.title) + "</b><span>" + (m.extra ? "번외" : m.no ? "제" + m.no + "항" : "") + "</span></div>" +
       '<div class="detail-grid"><div>' +
         '<div class="plate-card ' + b.cls + '" style="margin-top:.5rem">' + frame(m, false) + "</div>" +
-        (m.draft ? '<p class="ui" style="font-size:.75rem;color:var(--ink-3);margin-top:.4rem">상세설명은 초안입니다.</p>' : "") +
       "</div><div>" +
         (where ? '<section class="section"><h2>사는 곳</h2><ul class="rel">' + where + "</ul></section>" : "") +
         (named ? '<section class="section"><h2>이름이 알려진 개체</h2><ul class="rel">' + named + "</ul></section>" : "") +

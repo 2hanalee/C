@@ -358,7 +358,7 @@ window.RAEON.regions = [
     ],
     "card": "assets/img/regions/sartion.webp",
     "cardGrade": "C",
-    "cardDesc": "태양이 끝없이 내리쬐는 붉은 사막. 폐허가 된 고대 문명과 숨은 오아시스 가 공존하며, 길을 잃은 자는 모래와 열기 속에서 흔적도 없이 사라진다.",
+    "cardDesc": "태양이 끝없이 내리쬐는 붉은 사막. 폐허가 된 고대 문명과 숨은 오아시스가 공존하며, 길을 잃은 자는 모래와 열기 속에서 흔적도 없이 사라진다.",
     "places": [
       "golden-capital",
       "sand-tombs"
@@ -627,7 +627,7 @@ window.RAEON.regions = [
         "grade": "A"
       }
     ],
-    "monsterNote": "세일리아와 같다. 균열 해역 특유의 마물은 아직 정하지 않았다",
+    "monsterNote": "세일리아와 같다. 균열 마물은 지역에 속하지 않고 균열 주변에 나타난다",
     "stories": [],
     "card": null,
     "cardGrade": null,
@@ -897,7 +897,7 @@ window.RAEON.regions = [
     "title": "마왕령(마왕성)",
     "theme": "버려진 자들이 모이는 곳, 다음 마왕 문제",
     "rule": "마왕은 공석, 군단장 네 명이 함께 통치",
-    "land": "새 지도와 카드는 대해 동쪽의 화산섬으로 그렸다(카드 우선). 참치가 마왕성 카드를 바꿀 예정이라 확정 대기",
+    "land": "대해 동쪽의 화산섬. 끝없이 이어진 탑과 성벽 위로 검은 기운이 드리운다",
     "people": "마족, 각국에서 버려진 망명자",
     "hub": "마왕성: 빈 옥좌. 성 아래에 그라넬이 있다",
     "edge": "망명자 마을: 각국에서 버려진 자들이 모인 곳",

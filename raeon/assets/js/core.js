@@ -82,7 +82,7 @@
   ];
   var counts = function (key) {
     if (key === "guild" && R.characters) return R.characters.length;
-    if (key === "bestiary" && R.monsters) return R.monsters.filter(function (m) { return isOpen(m); }).length;
+    if (key === "bestiary" && R.monsters) return R.monsters.length;
     if (key === "atlas" && R.regions) return R.regions.length;
     return "";
   };
@@ -202,6 +202,7 @@
     esc: esc, josa: josa, byId: byId, store: store,
     ORDER: ORDER, POINT_NAME: POINT_NAME, bm: bm, setBm: setBm, reached: reached,
     isOpen: isOpen, seal: seal, condition: condition, linkTerms: linkTerms, openTerm: openTerm, chatButtons: chatButtons,
+    placeGradeMeaning: function (p) { return p && p.id !== "rift" ? { X: "비전투·치안 구역", E: "성역" }[p.grade] || "" : ""; },
     gradeClass: function (g) { return /^(S|SS|SSS)$/.test(g) ? "high" : g === "???" ? "rift" : ""; },
     drawNav: drawNav,
   };
