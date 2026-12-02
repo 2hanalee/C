@@ -56,7 +56,7 @@
   var renderTimeline = function () {
     document.title = "연표 · 블랙아웃";
     app.innerHTML =
-      '<header class="page-head" data-ghost="CHRONICLE"><p class="kicker">하란 아카데미 사건 일지</p><h1 class="lit">연표</h1><p>알려진 사건을 시기별로 적었습니다. 정리본에는 날짜가 없어 시점이 정해지지 않은 사건은 따로 묶었습니다. 가려진 사건은 시기만 보이고, 누르면 열람할 수 있습니다.</p></header>' +
+      '<header class="page-head" data-ghost="CHRONICLE"><p class="kicker">하란 아카데미 사건 일지</p><h1 class="lit">연표</h1><p>알려진 사건을 시기순으로 적었습니다. 가려진 사건은 시기만 보이고, 누르면 열람할 수 있습니다.</p></header>' +
       tabs("timeline") +
       // 좁은 화면에서 위에 붙는 시대 막대. 넓은 화면은 왼쪽 목차를 쓰고 이 막대는 숨긴다
       '<nav class="era-bar" aria-label="시대 바로가기"><ol>' + ERAS.map(function (era) {

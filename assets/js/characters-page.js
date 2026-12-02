@@ -91,7 +91,8 @@
     }
     // 전사자는 사진 자리에 「전사」 도장을 찍는다
     if (c.fallen) return '<span class="photo none fallen"><i class="stamp-nophoto" style="--tilt:' + tilt(c, 9) + '">전사</i></span>';
-    return '<span class="photo none"><i class="stamp-nophoto" style="--tilt:' + tilt(c, 9) + '">사진 미제출</i></span>';
+    // 사진이 없는 인물은 같은 모양의 실루엣 카드로 채운다
+    return '<span class="photo none sil" role="img" aria-label="' + esc(c.name) + '의 실루엣"><svg viewBox="0 0 60 80" aria-hidden="true"><circle cx="30" cy="27" r="11"/><path d="M8 80c0-17 9-27 22-27s22 10 22 27z"/></svg></span>';
   };
 
   /* ───── 목록 ───── */
@@ -135,7 +136,7 @@
       VOIDS.forEach(function (v) {
         rows.push({ key: v.rank, html:
           '<li class="void"><span class="row"><span class="rk">' + v.rank + '</span><span class="who">' +
-          (v.struck ? '<i class="struck" role="img" aria-label="기록 말소"></i>' : "<b>" + esc(v.name) + "</b>") +
+          (v.struck ? '<i class="struck" role="img" aria-label="기록 삭제"></i>' : "<b>" + esc(v.name) + "</b>") +
           '</span><span class="st"><span>' + esc(v.note) + "</span></span></span></li>" });
       });
     }
@@ -176,7 +177,7 @@
   var renderList = function () {
     document.title = "인물 " + ALL.length + "인 · 블랙아웃";
     app.innerHTML =
-      '<header class="page-head" data-ghost="DOSSIER"><p class="kicker">하란 아카데미 인사 기록, 열람용 사본</p><h1 class="lit">인물 ' + ALL.length + "인</h1>" +
+      '<header class="page-head" data-ghost="DOSSIER"><p class="kicker">하란 아카데미 인사 기록</p><h1 class="lit">인물 ' + ALL.length + "인</h1>" +
         "<p>아카데미에 등록된 인물과 외부 인물의 인사기록카드입니다. 카드를 누르면 전체 기록이 열립니다.</p></header>" +
       recentHtml() +
       '<div class="tools">' +
@@ -249,7 +250,7 @@
         var src = n === 0 ? c.image : (c.emotes && c.emotes[e]);
         return '<button type="button" aria-pressed="' + (n === 0) + '"' + (src ? ' data-src="' + esc(src) + '"' : ' disabled title="이 표정은 아직 준비 중입니다"') + ">" + e + "</button>";
       }).join("") + "</div>";
-    var caption = c.image ? "등록 사진, 평상시 표정" : c.fallen ? "전사자의 기록" : SEAT_SYMBOL[c.id] ? "사진 대신 문장을 붙여 둔 기록" : "등록 사진이 아직 제출되지 않았습니다";
+    var caption = c.image ? "등록 사진, 평상시 표정" : c.fallen ? "전사자의 기록" : SEAT_SYMBOL[c.id] ? "사진 대신 문장을 붙여 둔 기록" : "사진 대신 실루엣을 붙여 둔 기록";
     var list = B.records(c.internal, c.secret, "c:" + c.id, c.name + "의");
 
     app.innerHTML =
@@ -257,7 +258,7 @@
         '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4"/></svg>인물 목록으로</a>' +
         '<div><a href="#' + prev.id + '" aria-keyshortcuts="ArrowLeft">이전 기록: ' + esc(prev.name) + '</a><a href="#' + next.id + '" aria-keyshortcuts="ArrowRight">다음 기록: ' + esc(next.name) + "</a></div></nav>" +
       '<article class="sheetcard"' + styleVars(c) + ">" +
-        '<header class="sc-head"><span>하란 아카데미 인사기록카드</span><span class="mono">기록 번호 ' + no2(c.no) + ", 열람용 사본</span></header>" +
+        '<header class="sc-head"><span>하란 아카데미 인사기록카드</span><span class="mono">기록 ' + no2(c.no) + "</span></header>" +
         '<div class="sc-grid">' +
           '<div class="sc-photo">' +
             '<figure class="polaroid' + (c.image ? "" : " small") + '"><span class="tape" aria-hidden="true"></span><span class="clip" aria-hidden="true"></span>' +

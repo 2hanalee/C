@@ -27,8 +27,8 @@
   var renderList = function () {
     document.title = "세계관 · 블랙아웃";
     app.innerHTML =
-      '<header class="page-head" data-ghost="ARCHIVE"><p class="kicker">하란 아카데미 공개 기록철</p><h1 class="lit">세계관</h1>' +
-        "<p>하란 아카데미와 이계에 관한 공개 문서 " + DOCS.length + "건입니다. 문서를 누르면 본문이 열립니다.</p></header>" +
+      '<header class="page-head" data-ghost="ARCHIVE"><p class="kicker">하란 아카데미 문서철</p><h1 class="lit">세계관</h1>' +
+        "<p>하란 아카데미와 이계에 관한 문서 " + DOCS.length + "건입니다. 누르면 본문이 열립니다.</p></header>" +
       '<ol class="folders">' + DOCS.map(function (d) {
         var n = hiddenCount(d);
         return '<li><span class="tab" aria-hidden="true">문서 ' + d.no + "</span>" +
@@ -79,7 +79,7 @@
         '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4"/></svg>세계관 목록으로</a>' +
         '<div><a href="#' + prev.id + '" aria-keyshortcuts="ArrowLeft">이전 문서: ' + esc(prev.title) + '</a><a href="#' + next.id + '" aria-keyshortcuts="ArrowRight">다음 문서: ' + esc(next.title) + "</a></div></nav>" +
       '<article class="sheetcard docsheet">' +
-        '<header class="sc-head"><span>하란 아카데미 공개 기록철</span><span class="mono">문서 ' + d.no + ", 열람용 사본</span></header>" +
+        '<header class="sc-head"><span>하란 아카데미 문서</span><span class="mono">문서 ' + d.no + "</span></header>" +
         '<div class="doc">' +
           '<header class="doc-head' + (MARKS[d.id] ? " marked" : "") + '"><h1>' + esc(d.title) + "</h1><p>" + esc(d.lead) + "</p>" +
             (MARKS[d.id] ? '<span class="mark"><img src="assets/img/emblems/' + MARKS[d.id] + '.webp" alt=""></span>' : "") + "</header>" +

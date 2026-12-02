@@ -206,6 +206,7 @@ var RELATIONS = [
   ["shin-yuan", "reina-de-rose", "레이나가 쌓아 올린 이름과 신뢰와 자리를 하나씩 무너뜨리려 한다."],
   ["kang-doyun", "jeong-haeun", "롤모델이다."],
   ["jeong-haeun", "oh-yunseo", "오윤서만이 하은을 단순한 전력으로 취급하지 않는다."],
+  ["jeong-haeun", "kang-doyun", "강도윤은 하은을 동경하지만, 하은은 랭킹에 관한 말을 들으면 대화를 종료한다."],
   ["oh-yunseo", "jeong-haeun", "하은이 겪은 전쟁의 실체를 알고 있다."],
   ["elise-de-armand", "evelyn-rose", "성검이자 파트너."],
   ["evelyn-rose", "elise-de-armand", "사용자이자 파트너."],
@@ -322,6 +323,12 @@ var people = ROSTER.map(function (r, i) {
     notes = [];
   }
   c.past = past; if (now.length) c.now = now; if (notes.length) c.notes = notes;
+  if (id === "jeong-haeun") {
+    // 정리본의 「관계·서사」는 과거와 관계가 섞여 있다. 과거에는 사건만, 관계는 관계 단추로, 현재의 태도는 지금에 둔다.
+    var all = c.past;
+    c.past = all.filter(function (t) { return t.indexOf("셀레스티스와 직접 대면한") !== -1; });
+    c.now = all.filter(function (t) { return t.indexOf("상징 역할을 거부한다") !== -1; });
+  }
   c.relations = RELATIONS.filter(function (r) { return r[0] === id; }).map(function (r) { return { id: r[1], note: r[2] }; });
   c.internal = []; c.secret = [];
   var o = old[id];

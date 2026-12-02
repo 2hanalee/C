@@ -31,7 +31,6 @@
   };
   var opened = readSet("blackout.open");
   var seenList = readSet("blackout.seen");
-  var confirmed = local.get("blackout.ok") === "1";
   var saveOpen = function () { local.set("blackout.open", JSON.stringify(opened)); };
   var isOpen = function (key) { return opened.indexOf(key) !== -1; };
   var setOpen = function (key, on) {
@@ -64,7 +63,7 @@
 
   /* ── 가려진 기록 ──
      내부용(lv 1)은 누르면 바로 펼쳐진다.
-     기밀(lv 2)은 경고를 띄우고, "확인"을 한 번 입력한 뒤로는 바로 열린다. */
+     기밀(lv 2)은 경고를 띄우고, 열 때마다 "확인"을 입력해야 열린다. 열어 둔 기록은 이 기기에 남는다. */
   var uid = 0;
   var ICON_DOWN = '<svg class="rec-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
   var ICON_LOCK = '<svg class="rec-ico" width="16" height="16" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>';
@@ -123,9 +122,9 @@
      원문 문장을 그 자리에서 가린다. 같은 사실을 담은 가려진 기록과 열쇠(key)를 함께 써서,
      어느 쪽을 열든 둘 다 열린 상태가 된다. 내부용은 누르면 바로, 기밀은 경고창을 거쳐 열린다.
      it: { lv, key, topic, owner, text }  text 는 화면에 보일 문장. */
-  // 막대 길이를 문장 길이에 맞춘다. 한글과 한자는 전각 글자, 나머지는 반각 글자 하나로 바꾼다(막대는 투명이라 글자는 보이지 않는다)
+  // 막대 길이를 문장 길이에 맞춘다. 글자는 ■ 하나로, 공백은 그대로 바꾼다(막대는 투명이라 글자는 보이지 않는다)
   var bar = function (s) {
-    return String(s).replace(/[\s\S]/g, function (ch) { return /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? "\uac00" : /\s/.test(ch) ? "\u00a0" : "a"; });
+    return String(s).replace(/[\s\S]/g, function (ch) { return /\s/.test(ch) ? "\u00a0" : "\u25a0"; });
   };
 
   var redact = function (it) {
@@ -168,7 +167,7 @@
   };
   var tryRedact = function (el) {
     if (el.classList.contains("open")) return;
-    if (el.dataset.lv === "2" && !confirmed) { askSecret(el); return; }
+    if (el.dataset.lv === "2") { askSecret(el); return; }
     openKey(el.dataset.key);
     el.focus();
   };
@@ -188,7 +187,6 @@
         '<label for="warn-input">열람하려면 아래 칸에 <b>확인</b>이라고 입력하세요.</label>' +
         '<input id="warn-input" name="ok" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="warn-about warn-err">' +
         '<p class="warn-err" id="warn-err" aria-live="polite"></p>' +
-        '<p class="warn-note">한 번 입력하면 이 기기에서는 다른 기밀도 입력 없이 바로 열립니다.</p>' +
         '<div class="warn-acts"><button type="button" class="btn" data-warn="close">닫기</button>' +
         '<button type="submit" class="btn solid" value="ok">열람하기</button></div>' +
       "</form>";
@@ -205,8 +203,6 @@
         input.focus();
         return;
       }
-      confirmed = true;
-      local.set("blackout.ok", "1");
       var box = pending;
       pending = null;
       shut();
@@ -238,7 +234,7 @@
     if (!tab) return;
     var box = tab.parentNode;
     var on = !box.classList.contains("open");
-    if (on && box.dataset.lv === "2" && !confirmed) { askSecret(box); return; }
+    if (on && box.dataset.lv === "2") { askSecret(box); return; }
     toggleRec(box, on, on);
   });
   document.addEventListener("click", function (e) {
@@ -258,13 +254,11 @@
     var list = (window.SITE && window.SITE.chat) || [];
     var who = slot.getAttribute("data-chat-with");
     slot.textContent = "";
-    if (!list.length) {
-      var off = document.createElement("button");
-      off.className = "btn"; off.type = "button"; off.disabled = true;
-      off.textContent = "대화 링크 준비 중";
-      slot.appendChild(off);
-      return;
-    }
+    // 링크가 없으면 단추도, 단추를 품은 구획도 숨긴다
+    slot.hidden = !list.length;
+    var wrap = slot.closest ? slot.closest("[data-chat-wrap]") : null;
+    if (wrap) wrap.hidden = !list.length;
+    if (!list.length) return;
     list.forEach(function (p, i) {
       var a = document.createElement("a");
       a.className = "btn go" + (i === 0 ? " solid" : "");
@@ -295,7 +289,6 @@
     ["index.html", "메인", "메인", "main"],
     ["world.html", "세계관", "세계관", "world"],
     ["characters.html", "인물", "인물", "characters"],
-    ["webtoon.html", "웹툰", "웹툰", "webtoon"],
     ["timeline.html", "연표와 지도", "연표·지도", "timeline"],
   ];
   var page = document.body.getAttribute("data-page");
@@ -309,7 +302,7 @@
   /* ── 열람 기록 지우기 ── */
   Array.prototype.forEach.call(document.querySelectorAll("[data-forget]"), function (btn) {
     btn.addEventListener("click", function () {
-      if (!window.confirm("열어 본 기밀과 열람 표시를 모두 지웁니다. 다음부터 기밀을 열 때 다시 확인을 입력해야 합니다.")) return;
+      if (!window.confirm("열람 기록을 지웁니다. 되돌릴 수 없습니다.")) return;
       ["blackout.open", "blackout.seen", "blackout.ok", "blackout.recent"].forEach(local.del);
       session.del("blackout.gate");
       location.reload();

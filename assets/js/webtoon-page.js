@@ -9,9 +9,7 @@
 
   var eps = W.episodes.slice().sort(function (a, b) { return a.no - b.no; });
   var pad = function (n) { return (n < 10 ? "0" : "") + n; };
-  var sampleNote = W.sample
-    ? '<p class="sample mono">지금 보이는 것은 견본 화면입니다. 실제 회차를 등록하면 이 안내는 사라집니다.</p>'
-    : "";
+  var sampleNote = "";
   // 그림이 없으면 자리 표시 판을 그린다
   var plate = function (src, label, alt) {
     if (src) return '<div class="plate"><img src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy"></div>';
@@ -21,7 +19,9 @@
   var renderList = function () {
     document.title = "웹툰 · 블랙아웃";
     if (!eps.length) {
-      app.innerHTML = '<header class="page-head" data-ghost="SERIES"><p class="kicker">블랙아웃 연재</p><h1 class="lit">웹툰</h1><p>연재를 준비하고 있습니다.</p></header>';
+      app.innerHTML = '<header class="page-head" data-ghost="SERIES"><p class="kicker">블랙아웃 연재</p><h1 class="lit">웹툰</h1></header>' +
+        '<section class="soon"><span class="soon-mark" aria-hidden="true"></span><h2>준비 중입니다</h2><p>첫 회차가 올라오면 이곳에서 읽을 수 있습니다.</p>' +
+        '<p class="soon-links"><a class="btn solid go" href="characters.html">인물 49인 보기' + ARROW + '</a><a class="btn go" href="world.html">세계관 읽기' + ARROW + "</a></p></section>";
       return;
     }
     var first = eps[0];
