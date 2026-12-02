@@ -258,6 +258,7 @@
     slot.hidden = !list.length;
     var wrap = slot.closest ? slot.closest("[data-chat-wrap]") : null;
     if (wrap) wrap.hidden = !list.length;
+    if (wrap && wrap.id && !list.length) Array.prototype.forEach.call(document.querySelectorAll('.rail a[href="#' + wrap.id + '"]'), function (l) { if (l.parentNode) l.parentNode.hidden = true; });
     if (!list.length) return;
     list.forEach(function (p, i) {
       var a = document.createElement("a");
