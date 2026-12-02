@@ -26,13 +26,16 @@
       (m.book === "101" && (m.no || m.extra) ? '<p class="en">' + (m.extra ? "번외" : "제" + m.no + "항") + "</p>" : "") +
       "<h3>" + esc(nameOf(m)) + "</h3>" + (m.en ? '<p class="en">' + esc(m.en) + "</p>" : "") +
       '<div class="risk"><span>위험도</span><strong class="' + U.gradeClass(m.grade) + '">' + esc(m.grade) + "</strong></div>" +
-      (mini ? "" : '<p class="label">상세설명</p><p class="line">' + esc(m.line) + '</p><p class="src">' + b.src + "</p>") + "</div>";
+      // 그림 카드가 없는 마물은 그린 카드가 곧 카드다. 설명은 카드 글로만 싣고, 카드 밖에 따로 상자를 두지 않는다
+      (mini ? "" : '<p class="line">' + esc(m.line) + '</p><p class="src">' + b.src + "</p>") + "</div>";
   };
   var card = function (m) {
     if (!U.isOpen(m)) {
       return '<div class="plate-card mini ' + (BOOK[m.book] || {}).cls + '"><div class="plate-frame"><div class="crest" aria-hidden="true"><img src="assets/img/ui/wax-seal.webp" alt="" width="320" height="328"></div><h3>봉인된 항목</h3><div class="risk"><span>위험도</span><strong class="rift">???</strong></div></div></div>';
     }
-    return '<a class="plate-card mini ' + (BOOK[m.book] || {}).cls + '" href="#' + m.id + '">' + frame(m, true) + "</a>";
+    // 목록: 카드 그림(또는 그린 카드)과 이름·등급만. 설명 미리보기는 없다
+    return '<a class="plate-card mini ' + (BOOK[m.book] || {}).cls + '" href="#' + m.id + '">' + frame(m, true) +
+      (m.image ? '<span class="cap"><b>' + esc(nameOf(m)) + '</b><span class="grade-stamp monster">' + esc(m.grade) + "</span></span>" : "") + "</a>";
   };
 
   var list = function () {
@@ -59,6 +62,7 @@
     U.setBook(state.book === "romance" ? "romance" : "101");
     U.setBg(U.art.book(state.book));
     document.title = b.short + " · 라에온";
+    U.runhead(b.title);
     var inBook = all.filter(function (m) { return m.book === state.book; });
     var extras = inBook.filter(function (m) { return m.extra; }).length;
     var regionIds = [];
@@ -81,7 +85,7 @@
         return '<button type="button" data-region="' + id + '" aria-pressed="' + (state.region === id) + '">' + esc(regions[id] ? regions[id].name : id) + "</button>";
       }).join("") + "</div>" : "") +
       '<label class="search">이름이나 설명으로 찾기<input id="q" type="search" autocomplete="off" value="' + esc(state.q) + '" placeholder="예: 슬라임, 바다"></label>' +
-      '<p class="ui" id="tally" aria-live="polite" style="font-size:.8rem;color:var(--ink-3)"></p>' +
+      '<p class="ui tally" id="tally" aria-live="polite"></p>' +
       '<div id="results"></div>';
     document.getElementById("q").addEventListener("input", function (e) { state.q = e.target.value; renderResults(); });
     renderResults();
@@ -92,28 +96,35 @@
     U.setBook(m.book === "romance" ? "romance" : "101");
     U.setBg(U.art.monster(m));
     var b = BOOK[m.book] || BOOK["101"];
+    U.runhead(b.title, U.isOpen(m) ? m.name : "봉인된 항목", m.extra ? "번외" : m.no ? "제" + m.no + "항" : "");
     var back = m.book === "101" ? "#" : "#" + m.book;
     if (!U.isOpen(m)) {
       app.innerHTML = '<nav class="crumbs"><a class="back" href="' + back + '">도감으로 돌아가기</a></nav>' + U.seal(m, "봉인된 항목");
       return;
     }
-    var named = (m.named || []).filter(function (id) { return chars[id]; }).map(function (id) {
-      return '<li><a href="guild.html#' + id + '"><b>' + esc(chars[id].name) + "</b><em>" + esc(chars[id].epithet || "") + "</em></a></li>";
-    }).join("");
+    // 상세: 카드가 주인공. 카드에 없는 것(한글·영문 이름, 위험도, 사는 곳, 앞뒤 항목)만 곁에 둔다
     var where = (m.regions || []).filter(function (id) { return regions[id]; }).map(function (id) {
-      return '<li><a href="atlas.html#' + id + '"><b>' + esc(regions[id].name) + "</b><em>" + esc(regions[id].land) + "</em></a></li>";
+      return '<a class="tag" href="atlas.html#' + id + '">' + esc(regions[id].name) + "</a>";
     }).join("");
-    var same = all.filter(function (x) { return x.book === m.book && x.grade === m.grade && x.id !== m.id && U.isOpen(x); }).slice(0, 8);
+    var seq = all.filter(function (x) { return x.book === m.book; }).sort(function (a, c) { return ord(a) - ord(c) || GRADES.indexOf(a.grade) - GRADES.indexOf(c.grade); });
+    var k = seq.indexOf(m), prev = seq[k - 1], next = seq[k + 1];
+    var step = function (x, dir) {
+      if (!x) return "<span></span>";
+      return '<a class="' + dir + '" href="#' + x.id + '"><small>' + (dir === "prev" ? "← 앞 항목" : "다음 항목 →") + "</small>" + esc(U.isOpen(x) ? nameOf(x) : "봉인된 항목") + "</a>";
+    };
+    var cardHtml = m.image
+      ? '<button type="button" class="card-zoom" data-zoom="' + esc(m.image) + '" data-zoom-alt="' + esc(m.name) + ' 도감 카드" aria-label="' + esc(m.name) + ' 카드 크게 보기">' +
+          '<img src="' + esc(m.image) + '" alt="' + esc(m.name) + " 도감 카드. 위험도 " + esc(m.grade) + ". " + esc(m.line) + '" width="1200" height="800"></button>'
+      : '<div class="plate-card ' + b.cls + '">' + frame(m, false) + "</div>";
     app.innerHTML =
       '<nav class="crumbs"><a class="back" href="' + back + '">' + b.short + U.josa(b.short, "로", "으로") + ' 돌아가기</a><button type="button" class="btn book-open" data-book-open="' + esc(m.book) + '" data-book-at="' + esc(m.id) + '">책으로 펼쳐 보기</button></nav>' +
       '<div class="band ' + b.band + '"><b>' + esc(b.title) + "</b><span>" + (m.extra ? "번외" : m.no ? "제" + m.no + "항" : "") + "</span></div>" +
-      '<div class="detail-grid"><div>' +
-        '<div class="plate-card ' + b.cls + '" style="margin-top:.5rem">' + frame(m, false) + "</div>" +
-      "</div><div>" +
-        (where ? '<section class="section"><h2>사는 곳</h2><ul class="rel">' + where + "</ul></section>" : "") +
-        (named ? '<section class="section"><h2>이름이 알려진 개체</h2><ul class="rel">' + named + "</ul></section>" : "") +
-        (same.length ? '<section class="section"><h2>같은 등급의 마물</h2><div class="plates" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + same.map(card).join("") + "</div></section>" : "") +
-      "</div></div>";
+      '<div class="beast-detail"><figure class="beast-card">' + cardHtml + (m.image ? '<figcaption class="ui">카드를 누르면 크게 봅니다.</figcaption>' : "") + "</figure>" +
+        '<div class="beast-meta"><h1 class="beast-name">' + esc(nameOf(m)) + "</h1>" + (m.en ? '<p class="beast-en">' + esc(m.en) + "</p>" : "") +
+          '<dl class="form"><dt>위험도</dt><dd><span class="grade-stamp monster">' + esc(m.grade) + "</span></dd>" +
+          (where ? "<dt>사는 곳</dt><dd class=\"tags\">" + where + "</dd>" : "") + "</dl>" +
+        "</div></div>" +
+      '<nav class="beast-steps" aria-label="앞뒤 항목">' + step(prev, "prev") + step(next, "next") + "</nav>";
   };
 
   app.addEventListener("click", function (e) {

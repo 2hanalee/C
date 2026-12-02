@@ -59,8 +59,8 @@
     '<div class="band"><b>교단 성도 서고</b><span>세계 법칙서</span></div>' +
     '<h1 class="page-title">세계의 법칙</h1>' +
     '<p class="lead">라에온을 움직이는 닻과 마왕, 힘과 등급의 규칙을 한 권으로 묶었습니다. 본문의 용어를 누르면 색인 풀이가 열립니다.</p>' +
-    '<nav aria-label="이 페이지의 차례"><p>' + toc.map(function (t) { return '<a class="go" href="#' + esc(t[0]) + '">' + esc(t[1]) + "</a>"; }).join(" &nbsp; ") + "</p></nav>" +
-    out.join("") +
+    '<div class="codex"><nav class="codex-toc" aria-label="이 페이지의 차례"><p class="kicker">차례</p><ol>' + toc.map(function (t, i) { return '<li><a href="#' + esc(t[0]) + '"><span>' + (i + 1) + "</span>" + esc(t[1]) + "</a></li>"; }).join("") + "</ol></nav>" +
+    '<div class="codex-body">' + out.join("") + "</div></div>" +
     '<p class="prose"><a class="btn" href="library.html#terms">색인 전체 보기</a></p>';
 
   var jump = function () {

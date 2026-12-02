@@ -68,6 +68,7 @@
 
   var list = function () {
     document.title = "인물 · 라에온";
+    U.runhead("", "색인 " + chars.length + "명");
     app.innerHTML =
       '<div class="band"><b>모험가 길드 등록부</b><span>' + chars.length + "명</span></div>" +
       '<h1 class="page-title">인물</h1>' +
@@ -96,6 +97,7 @@
   var detail = function (i) {
     var c = chars[i], prev = chars[i - 1], next = chars[i + 1];
     document.title = c.name + " · 인물 · 라에온";
+    U.runhead("", "등록 카드 " + c.name, "제" + (i + 1) + "호");
     var g = c.grade || {};
     var reg = regions[c.region]
       ? '<a href="atlas.html#' + esc(c.region) + '">' + esc(regions[c.region].name) + "</a>" : "지역 없음";
@@ -126,7 +128,7 @@
       "<h2>관계</h2>" + (rel ? '<ul class="rel">' + rel + "</ul>" : "<p>등록부에 적힌 관계가 아직 없습니다.</p>") +
       secrets +
       (c.romance ? '<p class="margin-note bard">노바카사의 연애록에 실린 인물이라네. <a class="go" href="bestiary.html#romance">연애록 펼치기</a></p>' : "") +
-      "<h2>대화</h2><p>" + U.chatButtons(label) + "</p>" +
+      (U.hasChat() ? "<h2>대화</h2><p>" + U.chatButtons(label) + "</p>" : "") +
       "</aside></div></article>";
   };
 

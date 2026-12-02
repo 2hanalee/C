@@ -113,8 +113,32 @@
     }
     sheet.querySelector("h2").textContent = t.term;
     sheet.querySelector(".body").innerHTML = t.level && t.level !== "open" ? seal(t, t.term) : "<p>" + esc(t.def) + "</p>";
+    // 용어 창은 머리띠(메뉴) 아래에서 열린다. 메뉴를 덮지 않게 머리띠 높이만큼 비운다
+    var top = document.querySelector(".top");
+    document.documentElement.style.setProperty("--top-h", (top ? Math.round(top.getBoundingClientRect().height) : 0) + "px");
     if (sheet.showModal) sheet.showModal(); else sheet.setAttribute("open", "");
   };
+
+  /* ── 크게 보기: [data-zoom] 을 누르면 그림 한 장을 화면 가득 펼친다. Esc, 아무 데나 누르면 닫힌다 ── */
+  var zoom = null;
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-zoom]");
+    if (!t) return;
+    e.preventDefault();
+    if (!zoom) {
+      zoom = document.createElement("dialog");
+      zoom.className = "zoom";
+      zoom.setAttribute("aria-label", "그림 크게 보기");
+      zoom.innerHTML = '<img alt=""><button type="button" class="zoom-close" data-close>닫기</button>';
+      document.body.appendChild(zoom);
+      zoom.addEventListener("click", function () { zoom.close(); });
+    }
+    var img = zoom.querySelector("img");
+    img.src = t.getAttribute("data-zoom");
+    img.alt = t.getAttribute("data-zoom-alt") || "";
+    if (zoom.showModal) zoom.showModal(); else zoom.setAttribute("open", "");
+    zoom.querySelector(".zoom-close").focus();
+  });
   document.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-term]");
     if (t) { e.preventDefault(); openTerm(t.getAttribute("data-term")); }
@@ -134,10 +158,11 @@
     return html;
   };
 
-  /* ── 대화 시작 ── */
+  /* ── 대화 시작: 링크가 없으면 대화 칸을 통째로 그리지 않는다(hasChat 으로 확인) ── */
+  var hasChat = function () { return !!((R.config && R.config.chat) || []).length; };
   var chatButtons = function (label) {
     var list = (R.config && R.config.chat) || [];
-    if (!list.length) return '<button class="btn" type="button" disabled>대화 링크 준비 중</button>';
+    if (!list.length) return "";
     return list.map(function (p, i) {
       return '<a class="btn' + (i ? "" : " solid") + '" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.name) + "에서 " + esc(label || "대화") + " 시작하기</a>";
     }).join(" ");
@@ -154,7 +179,12 @@
   bgBox.setAttribute("aria-hidden", "true");
   bgBox.innerHTML = "<i></i><i></i>";
   document.body.insertBefore(bgBox, document.body.firstChild);
-  var bgLayers = bgBox.children, bgFront = 0, bgNow = "";
+  var bgLayers = bgBox.children, bgFront = 0, bgNow = "", painted = false;
+  // 첫 프레임이 그려진 뒤부터 바탕 그림을 녹여 바꾼다
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    painted = true;
+    Array.prototype.forEach.call(bgLayers, function (x) { x.style.transition = ""; });
+  }); });
   var setBg = function (src) {
     src = src || look[0];
     if (src === bgNow) return;
@@ -162,17 +192,25 @@
     var next = bgLayers[1 - bgFront], prev = bgLayers[bgFront];
     var show = function () { next.classList.add("on"); prev.classList.remove("on"); bgFront = 1 - bgFront; };
     next.style.backgroundImage = "url(" + src + ")";
-    // 쪽을 처음 그릴 때는 녹이지 않고 바로 깐다. 쪽 사이 이동은 뷰 트랜지션이 녹여 준다
-    if (!bgBox.classList.contains("ready")) {
-      bgBox.classList.add("ready", "instant");
+    // 쪽을 처음 그리기 전(첫 프레임 전)의 호출은 녹이지 않고 바로 깐다. 쪽 사이 이동은 뷰 트랜지션이 녹여 준다
+    if (!painted) {
+      next.style.transition = "none"; prev.style.transition = "none";
       show();
-      requestAnimationFrame(function () { requestAnimationFrame(function () { bgBox.classList.remove("instant"); }); });
       return;
     }
     var probe = new Image();
     probe.onload = probe.onerror = show;
     probe.src = src;
   };
+  /* ── 쪽 머리(running head)와 쪽 번호: 본문(main)은 쪽 스크립트가 통째로 다시 쓰므로 속성으로 단다 ── */
+  var RUNHEAD = { guild: "모험가 길드 등록부", bestiary: "마물 도감", library: "서고 · 스스로 말하는 책", world: "교단 성도 서고 · 세계 법칙서" };
+  var mainEl = document.getElementById("app");
+  var runhead = function (left, right, folio) {
+    if (!mainEl) return;
+    mainEl.setAttribute("data-rh", (left || RUNHEAD[page] || "") + (right ? "  ·  " + right : ""));
+    if (folio) mainEl.setAttribute("data-folio", folio); else mainEl.removeAttribute("data-folio");
+  };
+  if (RUNHEAD[page]) runhead();
   var setBook = function (book) { if (book) document.body.setAttribute("data-book", book); else document.body.removeAttribute("data-book"); };
   setBook(look[1]);
 
@@ -201,13 +239,15 @@
     setBook: setBook, defaultBook: look[1],
     esc: esc, josa: josa, byId: byId, store: store,
     ORDER: ORDER, POINT_NAME: POINT_NAME, bm: bm, setBm: setBm, reached: reached,
-    isOpen: isOpen, seal: seal, condition: condition, linkTerms: linkTerms, openTerm: openTerm, chatButtons: chatButtons,
+    isOpen: isOpen, seal: seal, condition: condition, linkTerms: linkTerms, openTerm: openTerm, chatButtons: chatButtons, hasChat: hasChat,
     placeGradeMeaning: function (p) { return p && p.id !== "rift" ? { X: "비전투·치안 구역", E: "성역" }[p.grade] || "" : ""; },
     gradeClass: function (g) { return /^(S|SS|SSS)$/.test(g) ? "high" : g === "???" ? "rift" : ""; },
-    drawNav: drawNav,
+    drawNav: drawNav, runhead: runhead,
   };
   drawNav();
-  setTimeout(function () { if (!bgNow) setBg(); }, 0);
+  // 쪽 스크립트가 바탕을 정하지 않았으면 쪽의 기본 그림을 첫 프레임 전에 깐다(본문을 다 읽은 직후)
+  var firstBg = function () { if (!bgNow) setBg(); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", firstBg); else firstBg();
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-forget]"), function (b) {
     b.addEventListener("click", function () {

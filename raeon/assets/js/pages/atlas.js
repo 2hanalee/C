@@ -14,6 +14,7 @@
       '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + " 장소 카드. 위험도 " + esc(p.grade) + ". " + esc(p.desc) + '" loading="lazy" width="1534" height="1024"></a>';
   };
   var gradeMeaning = function (p) { var t = U.placeGradeMeaning(p); return t ? " · " + esc(t) : ""; };
+  var loc = function (r) { return r && r.map && R.book && R.book.locator ? '<div class="ch-loc">' + R.book.locator(r, 280, 160, 960) + '<p class="ui">대륙 지도에서 ' + esc(r.name) + U.josa(r.name, "의", "의") + " 자리</p></div>" : ""; };
   var regionLink = function (r) { return '<a href="#' + r.id + '">' + esc(r.name) + "</a>"; };
 
   var mapHtml = function (pressed) {
@@ -79,17 +80,18 @@
       var p = st && st.points.filter(function (x) { return x.id === s.at; })[0];
       return st && p ? '<li><a href="journey.html#' + s.story + "-" + s.at + '"><b>제' + s.story + "권</b><em>" + esc(p.title) + "</em></a></li>" : "";
     }).join("");
-    var card = r.card ? '<div class="plate-card" style="margin-top:1rem"><img src="' + esc(r.card) + '" alt="' + esc(r.name) + " 지역 카드. 위험도 " + esc(r.cardGrade) + ". " + esc(r.cardDesc) + '" width="1536" height="1024"></div>' : "";
+    var card = r.card ? '<button type="button" class="plate-card card-zoom" data-zoom="' + esc(r.card) + '" data-zoom-alt="' + esc(r.name) + ' 지역 카드" aria-label="' + esc(r.name) + ' 지역 카드 크게 보기"><img src="' + esc(r.card) + '" alt="' + esc(r.name) + " 지역 카드. 위험도 " + esc(r.cardGrade) + ". " + esc(r.cardDesc) + '" width="1536" height="1024"></button>' : "";
     app.innerHTML =
       '<div class="on-sky hero"><nav class="crumbs"><a class="back" href="#list">지도로 돌아가기</a><span><a href="#' + prev.id + '">이전: ' + esc(prev.name) + '</a> · <a href="#' + next.id + '">다음: ' + esc(next.name) + "</a></span></nav>" +
       '<div class="band maghi"><b>산적 마그히와 대해</b><span>제' + (i + 1) + "장</span></div>" +
       '<h1 class="page-title">' + esc(r.title) + "</h1>" +
-      '<p class="lead">' + esc(r.theme) + '</p><p><button type="button" class="btn book-open" data-book-open="maghi" data-book-at="' + esc(r.id) + '">책으로 펼쳐 보기</button></p>' + card +
-      (r.cardDesc ? '<p class="margin-note">' + esc(r.cardDesc) + "<cite>산적 마그히와 대해 발췌</cite></p>" : "") + "</div>" +
+      '<p class="lead">' + esc(r.theme) + '</p><p><button type="button" class="btn book-open" data-book-open="maghi" data-book-at="' + esc(r.id) + '">책으로 펼쳐 보기</button></p>' +
+      '<div class="card-row">' + card + '<div class="card-side">' + loc(r) +
+        (r.cardDesc ? '<p class="margin-note">' + esc(r.cardDesc) + "<cite>산적 마그히와 대해 발췌</cite></p>" : "") + "</div></div></div>" +
       '<div class="leaf"><div class="detail-grid"><div>' +
         '<dl class="form"><dt>다스리는 방식</dt><dd>' + esc(r.rule) + "</dd><dt>풍경</dt><dd>" + esc(r.land) + "</dd><dt>사는 이들</dt><dd>" + esc(r.people) + "</dd>" +
           (r.cardGrade ? "<dt>위험도</dt><dd>" + esc(r.cardGrade) + "</dd>" : "") + "</dl>" +
-        '<section class="section"><h2>세 장소</h2><dl class="form"><dt>중심지</dt><dd>' + U.linkTerms(esc(r.hub)) + "</dd><dt>변경</dt><dd>" + U.linkTerms(esc(r.edge)) + '</dd><dt style="color:var(--marker)">✕ 위험 지대</dt><dd>' + U.linkTerms(esc(r.danger)) + "</dd></dl></section>" +
+        '<section class="section"><h2>세 장소</h2><dl class="form"><dt>중심지</dt><dd>' + U.linkTerms(esc(r.hub)) + "</dd><dt>변경</dt><dd>" + U.linkTerms(esc(r.edge)) + '</dd><dt class="danger-dt">위험 지대</dt><dd>' + U.linkTerms(esc(r.danger)) + "</dd></dl></section>" +
         (own.length ? '<div class="plates">' + own.map(function (p) { return plate(p, false); }).join("") + "</div>" : "") +
         '<section class="section"><h2>마물과 위험</h2><p>' + U.linkTerms(esc(r.monsterNote)) + '</p><ul class="rel" style="margin-top:.6rem">' + monsters + "</ul></section>" +
       "</div><div>" +
@@ -102,12 +104,19 @@
   var renderPlace = function (p) {
     document.title = p.name + " · 라에온";
     var r = regionById[p.region];
+    var siblings = places.filter(function (x) { return x.region === p.region && x.id !== p.id; }).map(function (x) {
+      return '<li><a href="#place-' + x.id + '"><b>' + esc(x.name) + '</b><em>' + esc(KIND[x.kind] || "장소") + " · 위험도 " + esc(x.grade) + "</em></a></li>";
+    }).join("");
     app.innerHTML =
       '<div class="on-sky hero"><nav class="crumbs"><a class="back" href="' + (r ? "#" + r.id : "#list") + '">' + (r ? esc(r.name) + U.josa(r.name, "로", "으로") + " 돌아가기" : "지도로 돌아가기") + "</a></nav>" +
       '<div class="band maghi"><b>' + esc(p.source || "산적 마그히와 대해") + "</b><span>" + esc(KIND[p.kind] || "장소") + "</span></div>" +
-      '<h1 class="page-title">' + esc(p.name) + '</h1><p><button type="button" class="btn book-open" data-book-open="maghi" data-book-at="place:' + esc(p.id) + '">책으로 펼쳐 보기</button></p>' +
-      '<div class="plate-card" style="margin-top:1rem"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + " 장소 카드. " + esc(p.desc) + '" width="1534" height="1024"></div></div>' +
-      '<div class="leaf"><dl class="form" style="margin-top:0"><dt>위험도</dt><dd>' + esc(p.grade) + gradeMeaning(p) + "</dd><dt>지역</dt><dd>" + (r ? regionLink(r) : "어느 나라에도 속하지 않습니다") + "</dd><dt>종류</dt><dd>" + esc(KIND[p.kind] || "장소") + "</dd><dt>수록</dt><dd>" + esc(p.source || "산적 마그히와 대해 발췌") + "</dd></dl></div>";
+      '<h1 class="page-title">' + esc(p.name) + '</h1><p><button type="button" class="btn book-open" data-book-open="maghi" data-book-at="place:' + esc(p.id) + '">책으로 펼쳐 보기</button></p></div>' +
+      '<div class="leaf"><div class="card-row">' +
+        '<button type="button" class="plate-card card-zoom" data-zoom="' + esc(p.image) + '" data-zoom-alt="' + esc(p.name) + ' 장소 카드" aria-label="' + esc(p.name) + ' 장소 카드 크게 보기"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + " 장소 카드. " + esc(p.desc) + '" width="1534" height="1024"></button>' +
+        '<div class="card-side"><dl class="form" style="margin-top:0"><dt>위험도</dt><dd><span class="grade-stamp">' + esc(p.grade) + "</span>" + gradeMeaning(p) + "</dd><dt>지역</dt><dd>" + (r ? regionLink(r) : "어느 나라에도 속하지 않습니다") + "</dd><dt>종류</dt><dd>" + esc(KIND[p.kind] || "장소") + "</dd><dt>수록</dt><dd>" + esc(p.source || "산적 마그히와 대해 발췌") + "</dd></dl>" +
+        loc(r) +
+        (siblings ? '<section class="section" style="margin-top:1.2rem"><h2 class="side-h">' + esc(r.name) + '의 다른 장소</h2><ul class="rel">' + siblings + "</ul></section>" : "") +
+      "</div></div></div>";
   };
 
   var route = function () {

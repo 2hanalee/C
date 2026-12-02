@@ -63,15 +63,17 @@
   var drawnPlate = function (m) {
     return '<div class="plate-card"><div class="plate-frame"><div class="crest" aria-hidden="true">' + crestImg(m) + "</div>" +
       "<h3>" + esc(m.quoted ? "‘" + m.name + "’" : m.name) + "</h3>" + (m.en ? '<p class="en">' + esc(m.en) + "</p>" : "") +
-      '<div class="risk"><span>위험도</span><strong class="' + U.gradeClass(m.grade) + '">' + esc(m.grade) + "</strong></div></div></div>";
+      '<div class="risk"><span>위험도</span><strong class="' + U.gradeClass(m.grade) + '">' + esc(m.grade) + "</strong></div>" +
+      '<p class="line">' + esc(m.line) + "</p></div></div>";
   };
   // 대륙 지도의 한 조각. 지역 위치에 붉은 동그라미
-  var locator = function (r) {
+  var locator = function (r, W, H, S) {
     if (!r || !r.map) return "";
-    var W = 168, H = 108, S = 680, SH = S * 1686 / 2528;
+    W = W || 168; H = H || 108; S = S || 680;
+    var SH = S * 1686 / 2528;
     var px = S * r.map.x / 100, py = SH * r.map.y / 100;
     var bx = Math.min(0, Math.max(W - S, W / 2 - px)), by = Math.min(0, Math.max(H - SH, H / 2 - py));
-    return '<div class="bk-loc" role="img" aria-label="대륙 지도에서 ' + esc(r.name) + '의 위치" style="background-position:' + bx.toFixed(1) + "px " + by.toFixed(1) + 'px"><i style="left:' + (px + bx).toFixed(1) + "px;top:" + (py + by).toFixed(1) + 'px"></i></div>';
+    return '<div class="bk-loc" role="img" aria-label="대륙 지도에서 ' + esc(r.name) + '의 위치" style="width:' + W + "px;height:" + H + "px;background-size:" + S + "px auto;background-position:" + bx.toFixed(1) + "px " + by.toFixed(1) + 'px"><i style="left:' + (px + bx).toFixed(1) + "px;top:" + (py + by).toFixed(1) + 'px"></i></div>';
   };
   var monsterLinks = function (r) {
     return (r.monsters || []).map(function (x) {
@@ -93,12 +95,18 @@
         (meta.line ? '<blockquote class="bk-quote">“' + esc(meta.line) + "”</blockquote>" : "");
       var last = b.last > 0 && b.last < entries.length ? '<p class="bk-resume"><button type="button" data-goto="' + b.last + '">지난번에 덮은 곳: ' + esc(entries[b.last].unit) + " " + esc(entries[b.last].toc) + " →</button></p>" : "";
       var count = '<p class="bk-count">' + (b.kind === "maghi" ? (R.regions || []).length + "장, 장소 " + (R.places || []).length + "곳" : (entries.length - 1) + "종") + "이 실려 있습니다.</p>";
-      var list = '<p class="bk-kicker">목차</p><ol class="bk-toc' + (b.kind === "maghi" ? " maghi" : "") + '">' + entries.slice(1).map(function (x, i) {
-        return '<li class="' + (x.sub ? "sub" : "") + '"><button type="button" data-goto="' + (i + 1) + '"><span class="u">' + esc(x.type === "place" ? "" : x.unit) + "</span><span class=\"n\">" + esc(x.toc) + '</span><span class="g">' + esc(x.tocSub) + "</span></button></li>";
-      }).join("") + "</ol>";
-      if (side === "left") return title + count + last + folio("i");
-      if (side === "right") return list + folio("ii");
-      return title + count + last + list;
+      var items = function (from, to) {
+        return '<ol class="bk-toc' + (b.kind === "maghi" ? " maghi" : "") + '">' + entries.slice(from, to).map(function (x, k) {
+          var i = from + k;
+          return '<li class="' + (x.sub ? "sub" : "") + '"><button type="button" data-goto="' + i + '"><span class="u">' + esc(x.type === "place" ? "" : x.unit) + "</span><span class=\"n\">" + esc(x.toc) + '</span><span class="g">' + esc(x.tocSub) + "</span></button></li>";
+        }).join("") + "</ol>";
+      };
+      // 펼침면에서는 목차가 두 쪽에 걸쳐 이어진다(왼쪽은 표제 아래부터). 쪽 안에 작은 스크롤을 두지 않고 책 전체가 길어진다
+      var n = entries.length, cut = Math.max(1, Math.floor((n - 1 - 10) / 2) + 1);
+      if (b.kind === "maghi") { while (cut < n - 1 && entries[cut].sub) cut++; }
+      if (side === "left") return '<div class="bk-tochead">' + title + count + last + "</div>" + '<p class="bk-kicker">목차</p>' + items(1, cut) + folio("i");
+      if (side === "right") return '<p class="bk-kicker">목차 (이어서)</p>' + items(cut, n) + folio("ii");
+      return '<div class="bk-tochead">' + title + count + last + "</div>" + '<p class="bk-kicker">목차</p>' + items(1, n);
     },
     monster: function (e, side, b, i) {
       var m = e.m, bk = BOOKS[b.kind];
@@ -109,17 +117,13 @@
       }
       var where = (m.regions || []).filter(function (id) { return regionById[id]; }).map(function (id) { return regionById[id].name; });
       var L = '<p class="bk-kicker">도판 ' + esc(m.extra ? "번외" : (m.no || i)) + "</p>" +
-        '<figure class="bk-plate">' + (m.image ? '<img src="' + esc(m.image) + '" alt="' + esc(m.name) + ' 도감 카드" width="1200" height="800">' : drawnPlate(m)) + "</figure>" +
+        '<figure class="bk-plate">' + (m.image ? '<button type="button" class="card-zoom" data-zoom="' + esc(m.image) + '" data-zoom-alt="' + esc(m.name) + ' 도감 카드" aria-label="' + esc(m.name) + ' 카드 크게 보기"><img src="' + esc(m.image) + '" alt="' + esc(m.name) + " 도감 카드. " + esc(m.line) + '" width="1200" height="800"></button>' : drawnPlate(m)) + "</figure>" +
         '<p class="bk-caption">도판 ' + esc(m.extra ? "번외" : (m.no || i)) + ". " + esc(m.name) + (where.length ? ", " + esc(where.join("·")) : "") + "</p>";
       var whereLinks = (m.regions || []).filter(function (id) { return regionById[id]; }).map(function (id) { return '<a href="atlas.html#' + esc(id) + '">' + esc(regionById[id].name) + "</a>"; }).join(" · ");
-      var named = peopleLinks(m.named);
       var Rt = '<p class="bk-kicker">' + esc(e.unit) + " · " + esc(bk.short) + "</p>" +
         '<h2 class="bk-title">' + esc(m.quoted ? "‘" + m.name + "’" : m.name) + "</h2>" + (m.en ? '<p class="bk-en">' + esc(m.en) + "</p>" : "") +
         ladder(m.grade) +
-        '<p class="bk-label">상세설명</p>' +
-        '<p class="bk-line' + (m.quoted ? " quoted" : "") + '">' + esc(m.line) + "</p>" +
-        '<dl class="bk-dl"><dt>사는 곳</dt><dd>' + (whereLinks || (b.kind === "rift" ? "균열 주변" : "기록되지 않음")) + "</dd>" +
-        (named ? "<dt>알려진 개체</dt><dd>" + named + "</dd>" : "") + "</dl>" +
+        '<dl class="bk-dl"><dt>사는 곳</dt><dd>' + (whereLinks || (b.kind === "rift" ? "균열 주변" : "기록되지 않음")) + "</dd></dl>" +
         '<p class="bk-src">' + esc(bk.src) + ' · <a href="bestiary.html#' + esc(m.id) + '">도감 항목</a></p>';
       return side === "left" ? L + folio(i * 2) : side === "right" ? Rt + folio(i * 2 + 1) : L + Rt;
     },
@@ -133,7 +137,7 @@
         '<h2 class="bk-title">' + esc(r.name) + "</h2>" + '<p class="bk-en">' + esc(r.title) + "</p>" +
         (r.cardGrade ? '<p class="bk-risk"><span>위험도</span><b>' + esc(r.cardGrade) + "</b></p>" : "") +
         '<p class="bk-line">' + esc(r.cardDesc || r.theme) + "</p>" +
-        '<p class="bk-danger">✕ ' + esc(r.danger) + "</p>" +
+        '<p class="bk-danger">' + esc(r.danger) + "</p>" +
         '<dl class="bk-dl"><dt>이곳의 마물</dt><dd>' + (monsterLinks(r) || "기록되지 않음") + "</dd>" +
         (peopleLinks(r.characters) ? "<dt>이곳의 사람</dt><dd>" + peopleLinks(r.characters) + "</dd>" : "") +
         (own.length ? "<dt>이 장의 장소</dt><dd>" + own.map(function (x) { return '<button type="button" class="bk-inline" data-goto="' + b.entries.indexOf(x) + '">' + esc(x.p.name) + "</button>"; }).join(" · ") + "</dd>" : "") + "</dl>";
@@ -175,6 +179,7 @@
       '<p class="bk-hint"></p>';
     document.body.appendChild(dlg);
     el.book = dlg.querySelector(".bk-book");
+    el.stage = dlg.querySelector(".bk-stage");
     el.left = dlg.querySelector(".bk-page.left");
     el.right = dlg.querySelector(".bk-page.right");
     el.single = dlg.querySelector(".bk-page.single");
@@ -197,7 +202,7 @@
       else if (a === "toc") go(0);
     });
     document.addEventListener("keydown", function (e) {
-      if (!dlg.open || e.defaultPrevented) return;
+      if (!dlg.open || e.defaultPrevented || document.querySelector("dialog.zoom[open]")) return;
       if (e.key === "ArrowRight") { e.preventDefault(); go(B.i + 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); go(B.i - 1); }
       else if (e.key === "Home") { e.preventDefault(); go(0); }
@@ -249,6 +254,7 @@
       el.left.innerHTML = render(B, B.i, "left");
       el.right.innerHTML = render(B, B.i, "right");
       el.left.scrollTop = el.right.scrollTop = 0;
+      el.stage.scrollTop = 0;
     } else {
       el.single.innerHTML = render(B, B.i, "single");
       el.single.scrollTop = 0;
@@ -297,7 +303,7 @@
       el.book.classList.toggle("is-toc", to === 0);
       if (W) (dir > 0 ? el.left : el.right).innerHTML = render(B, to, dir > 0 ? "left" : "right");
       else if (dir < 0) el.single.innerHTML = render(B, to, "single");
-      el.left.scrollTop = el.right.scrollTop = el.single.scrollTop = 0;
+      el.left.scrollTop = el.right.scrollTop = el.single.scrollTop = el.stage.scrollTop = 0;
     };
     var ctl = {
       set: set,
@@ -329,7 +335,8 @@
   var go = function (to) {
     if (!B || to < 0 || to >= B.entries.length || to === B.i) return;
     if (anim) anim.finish(true);
-    if (U.reduced()) {
+    // 길게 내려 읽던 목차에서 떠날 때는 넘기지 않고 겹쳐 바꾼다(긴 쪽이 넘어가며 비는 틈이 없게)
+    if (U.reduced() || (B.i === 0 && el.stage.scrollTop > 40)) {
       el.book.classList.remove("fade"); void el.book.offsetWidth; el.book.classList.add("fade");
       B.i = to; fill(); return;
     }
@@ -408,5 +415,5 @@
     open(t.getAttribute("data-book-open"), t.getAttribute("data-book-at") || "");
   });
 
-  R.book = { open: open };
+  R.book = { open: open, locator: locator };
 })();
