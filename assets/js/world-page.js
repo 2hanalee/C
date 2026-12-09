@@ -22,6 +22,8 @@
   var ARROW = '<svg class="go-ico" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 7h9M8 3.5 11.5 7 8 10.5"/></svg>';
   var LOCK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>';
 
+  // 표제 아래 영문 장식 라벨. 사이트에 이미 있는 일곱 가지(ARCHIVE, DOSSIER, SERIES, CHRONICLE, INCHEON, RANKING, SEVEN SEATS)만 쓰고, 뜻이 맞는 문서에만 맞춘다
+  var LABELS = { academy: "RANKING", chronicle: "CHRONICLE", throne: "SEVEN SEATS", fallen: "DOSSIER", mercenary: "DOSSIER", conflict: "ARCHIVE", border: "ARCHIVE", idol: "ARCHIVE", consortium: "ARCHIVE" };
   var mark = B.mark;
   var hiddenCount = function (d) { return d.internal.length + d.secret.length; };
 
@@ -105,7 +107,7 @@
       '<article class="sheetcard docsheet">' +
         '<header class="sc-head"><span>하란 아카데미 문서</span><span class="mono">문서 ' + d.no + "</span></header>" +
         '<div class="doc">' +
-          '<header class="doc-head' + (MARKS[d.id] ? " marked" : "") + '">' + ((d.chapters || []).filter(function (t) { return t !== d.lead; }).length ? '<p class="doc-chapter mono">' + d.chapters.filter(function (t) { return t !== d.lead; }).map(esc).join(" · ") + "</p>" : "") + "<h1>" + esc(d.title) + "</h1><p>" + esc(d.lead) + "</p>" +
+          '<header class="doc-head' + (MARKS[d.id] ? " marked" : "") + '">' + ((d.chapters || []).filter(function (t) { return t !== d.lead; }).length ? '<p class="doc-chapter mono">' + d.chapters.filter(function (t) { return t !== d.lead; }).map(esc).join(" · ") + "</p>" : "") + '<p class="doc-bignum" aria-hidden="true">' + esc(d.no) + "</p><h1>" + esc(d.title) + '</h1><p class="doc-label" aria-hidden="true">' + (LABELS[d.id] || "ARCHIVE") + "</p><p>" + esc(d.lead) + "</p>" +
             (MARKS[d.id] ? '<span class="mark"><img src="assets/img/emblems/' + MARKS[d.id] + '.webp" alt=""></span>' : "") + "</header>" +
           (d.image ? '<img class="scene" src="' + esc(d.image) + '" alt="' + esc(d.title) + '">' : "") +
           body +

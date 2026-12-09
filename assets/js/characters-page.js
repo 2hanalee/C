@@ -239,7 +239,7 @@
               (c.chapter ? "<dt>수록</dt><dd>" + esc(c.chapter) + "</dd>" : "") +
               "<dt>소속·역할</dt><dd>" + esc(c.role) + "</dd>" +
               (c.listRole ? "<dt>명단 표기</dt><dd>" + esc(c.listRole) + "</dd>" : "") +
-              (c.tags.length ? "<dt>능력 계열</dt><dd>" + esc(c.tags.join(", ")) + "</dd>" : "") +
+              (c.tags.length ? '<dt>능력 계열</dt><dd class="tchips">' + c.tags.map(function (t) { return '<span class="tchip">' + esc(t) + "</span>"; }).join('<span class="tsep">, </span>') + "</dd>" : "") +
             "</dl>" +
             '<section class="sc-sec"><h2>개요</h2>' + para(c.summary) + "</section>" +
             storySection(c) +
@@ -255,6 +255,35 @@
         '<a href="#' + prev.id + '"><span class="mono">이전 기록</span><b>' + esc(prev.name) + "</b></a>" +
         '<a href="#' + next.id + '"><span class="mono">다음 기록</span><b>' + esc(next.name) + "</b></a></nav>";
     B.fillChat(app.querySelector("[data-chat]"));
+    revealRecord(c);
+  };
+
+  /* V6: 순위 숫자가 0에서 책의 순위까지 올라가 멈추고, 그다음 능력 계열 꼬리표와 고유능력 이름이 하나씩 찍힌다.
+     숫자는 c.rank 그대로(없거나 0이면 건너뜀). 움직임 줄이기 설정이면 처음부터 최종 모습 */
+  var revealRecord = function (c) {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var card = app.querySelector(".sheetcard");
+    var rk = card && card.querySelector(".id .rk:not(.label)");
+    var DELAY = 220, DUR = 700;
+    var counted = rk && c.rank > 0;
+    if (counted) {
+      var to = c.rank;
+      rk.style.minWidth = rk.getBoundingClientRect().width + "px"; // 자릿수가 늘어도 이름이 밀리지 않게 최종 폭을 잡아 둔다
+      rk.textContent = "0";
+      var t0 = null;
+      var tick = function (now) {
+        if (!rk.isConnected) return;
+        if (t0 === null) t0 = now;
+        var k = Math.min(1, Math.max(0, (now - t0 - DELAY) / DUR));
+        rk.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) requestAnimationFrame(tick); else rk.textContent = String(to);
+      };
+      requestAnimationFrame(tick);
+    }
+    var chips = card.querySelectorAll(".tchip, .sc-ability .ab-name");
+    Array.prototype.forEach.call(chips, function (el, i) { el.style.setProperty("--k", i); });
+    card.style.setProperty("--fx-t", ((counted ? DELAY + DUR : DELAY) - 150) / 1000 + "s");
+    card.classList.add("stamp-in");
   };
 
   /* ───── 화면 전환 ───── */

@@ -52,6 +52,7 @@
   --gutter-l: max(20px, env(safe-area-inset-left, 0px));
   --gutter-r: max(20px, env(safe-area-inset-right, 0px));
   --tabbar: 0px;
+  --player: 0px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -115,7 +116,7 @@ body::before {
 .sheet {
   max-width: 88rem; margin-inline: auto;
   padding-left: var(--gutter-l); padding-right: var(--gutter-r);
-  padding-bottom: calc(var(--tabbar) + 2rem);
+  padding-bottom: calc(var(--tabbar) + var(--player) + 2rem);
 }
 .rail { display: none; }
 .block { padding-block: 3.5rem; border-top: 1px solid var(--rule); display: grid; gap: 2rem; }
@@ -989,7 +990,7 @@ li[style*="--char-ink"] .pill { color: var(--char-ink); box-shadow: inset 0 0 0 
 
 /* ───── 바닥글 ───── */
 .foot .linkish { font-size: 0.875rem; }
-.site-foot { max-width: 88rem; margin: 0 auto; padding: 1.5rem var(--gutter-r) calc(var(--tabbar) + 1.5rem) var(--gutter-l); border-top: 1px solid var(--rule); }
+.site-foot { max-width: 88rem; margin: 0 auto; padding: 1.5rem var(--gutter-r) calc(var(--tabbar) + var(--player) + 1.5rem) var(--gutter-l); border-top: 1px solid var(--rule); }
 .site-foot .seal { width: 2.4rem; height: 2.4rem; }
 body:has(.site-foot) .sheet { padding-bottom: 2rem; }
 
@@ -1229,22 +1230,44 @@ button.kw.term:hover { text-decoration-style: solid; }
 /* ───── 페이지 전환 (11월 14일) ─────
    메뉴로 페이지를 옮길 때 본문이 옆으로 밀려 나가고 새 본문이 들어온다. 머리띠와 하단 탭은 제자리에 있고,
    지금 고른 탭의 밝은 칸만 새 자리로 미끄러진다. 지원하지 않는 브라우저와 움직임 줄이기 설정에서는 지금처럼 바로 바뀐다 */
+/* 쪽을 옮길 때(V4): 검은 검열 막대가 왼쪽에서 들어와 화면을 덮고, 덮인 순간 새 쪽으로 바뀐 뒤 오른쪽으로 걷힌다. 0.45초.
+   막대는 머리띠 바로 뒤(html::before)에 이름을 붙인 면이라서 머리띠와 하단 탭은 제자리에 남는다.
+   쪽 전환(type "page")에만 쓴다. 같은 쪽 안의 기록 넘김은 아래의 옛 규칙을 그대로 쓴다.
+   움직임 줄이기: 막대 없이 짧은 페이드(투명도만). */
+@view-transition { navigation: auto; }
+html::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #000;
+  transform: translateX(-101%); view-transition-name: vt-bar; }
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
   .top { view-transition-name: site-top; }
   .tabbar { view-transition-name: site-tabbar; }
   .tabbar a[aria-current="page"] { view-transition-name: tab-on; }
   /* 입장 연출이 떠 있을 때는 머리띠와 탭이 그 위로 올라오지 않게 한다 */
   html.gate-open .top, html.gate-open .tabbar, html.gate-open .tabbar a { view-transition-name: none; }
   ::view-transition-old(root) { animation: vt-fade-out 0.16s ease-in both; }
-  ::view-transition-new(root) { animation: vt-fade-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+  ::view-transition-new(root) { animation: vt-fade-in 0.26s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   html:active-view-transition-type(forward)::view-transition-old(root) { animation-name: vt-out-left; }
   html:active-view-transition-type(forward)::view-transition-new(root) { animation-name: vt-in-right; }
   html:active-view-transition-type(back)::view-transition-old(root) { animation-name: vt-out-right; }
   html:active-view-transition-type(back)::view-transition-new(root) { animation-name: vt-in-left; }
-  ::view-transition-group(tab-on) { animation-duration: 0.28s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
+  ::view-transition-group(tab-on) { animation-duration: 0.28s; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
   ::view-transition-group(site-top), ::view-transition-group(site-tabbar) { animation-duration: 0.2s; }
+  /* 쪽 전환: 낡은 쪽은 막대가 다 덮을 때(50%)까지 그대로, 그다음 새 쪽 */
+  html:active-view-transition-type(page)::view-transition-old(root) { animation: vt-page-old 0.45s linear both; }
+  html:active-view-transition-type(page)::view-transition-new(root) { animation: vt-page-new 0.45s linear both; }
+  html:active-view-transition-type(page)::view-transition-group(vt-bar) { animation: vt-bar-fwd 0.45s linear both; }
+  html:active-view-transition-type(page):active-view-transition-type(back)::view-transition-group(vt-bar) { animation-name: vt-bar-back; }
+  html:active-view-transition-type(page)::view-transition-old(vt-bar), html:active-view-transition-type(page)::view-transition-new(vt-bar) { animation: none; opacity: 1; }
 }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) { animation: vt-fade-out 0.12s linear both; }
+  ::view-transition-new(root) { animation: vt-fade-in-flat 0.12s linear both; }
+  ::view-transition-group(vt-bar) { display: none; }
+}
+@keyframes vt-page-old { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes vt-page-new { 0%, 49.9% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes vt-bar-fwd { 0% { transform: translateX(-101%); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); } 50% { transform: translateX(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); } 100% { transform: translateX(101%); } }
+@keyframes vt-bar-back { 0% { transform: translateX(101%); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); } 50% { transform: translateX(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); } 100% { transform: translateX(-101%); } }
+@keyframes vt-fade-in-flat { from { opacity: 0; } }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; transform: translateY(0.5rem); } }
 @keyframes vt-out-left { to { opacity: 0; transform: translateX(-1.75rem); } }
@@ -1346,7 +1369,7 @@ button.kw.term:hover { text-decoration-style: solid; }
    높이는 CSS 로만 정해 두어 그림이 늦게 와도 아래 내용이 밀리지 않는다 */
 .covers { position: relative; border-bottom: 1px solid var(--rule); --cv-ease: cubic-bezier(0.2, 0.7, 0.2, 1); }
 .cv-track { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
-  height: calc(100vh - 4.2rem - var(--tabbar)); height: calc(100svh - 4.2rem - var(--tabbar)); min-height: 30rem; max-height: 60rem; }
+  height: calc(100vh - 4.2rem - var(--tabbar) - var(--player)); height: calc(100svh - 4.2rem - var(--tabbar) - var(--player)); min-height: 30rem; max-height: 60rem; }
 .cv-track::-webkit-scrollbar { display: none; }
 .cv { position: relative; flex: 0 0 100%; min-width: 0; height: 100%; overflow: hidden; isolation: isolate; scroll-snap-align: start; scroll-snap-stop: always;
   container-type: inline-size; display: flex; flex-direction: column; justify-content: flex-end;
@@ -1450,3 +1473,102 @@ button.kw.term:hover { text-decoration-style: solid; }
   .photo.has-img .ph::after, .photo.has-sym::after, .art-link::after { opacity: 0; }
   .photo.sil::after { opacity: 1; }
 }
+
+/* ═════════ 시각 효과 2단계 (V5~V10) ═════════
+   곡선은 하나(cubic-bezier(.2,.7,.2,1)), 움직이는 것은 transform·opacity·filter 뿐. 움직임 줄이기에서는 모두 제자리에 둔다 */
+:root { --fx-ease: cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+/* ───── V5 전체 화면 메뉴 ───── */
+.menu-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 0.75rem; margin-right: -0.75rem; flex: none;
+  font-size: 0.875rem; color: var(--paper-dim); order: 5; }
+.menu-btn:hover, .menu-btn[aria-expanded="true"] { color: var(--paper); }
+.top-in .menu-btn { margin-left: 0.25rem; }
+.menu-sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--paper);
+  background: rgb(10 17 24 / 0.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); overflow: auto; }
+.menu-sheet::backdrop { background: transparent; }
+.menu-sheet[open] { animation: mn-in 0.2s var(--fx-ease) both; }
+.menu-sheet.out { animation: mn-out 0.16s var(--fx-ease) both; }
+.mn-in { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem;
+  padding: calc(4rem + env(safe-area-inset-top, 0px)) var(--gutter-r) calc(3rem + env(safe-area-inset-bottom, 0px)) var(--gutter-l); max-width: 60rem; margin-inline: auto; }
+.mn-kicker { color: var(--brass); }
+.mn-list { display: grid; gap: 0.25rem; }
+.mn-list a { display: flex; align-items: baseline; gap: 1.1rem; text-decoration: none; min-height: 3.5rem; padding-block: 0.35rem; color: var(--paper); }
+.mn-list b { font-family: var(--f-display); font-weight: 900; font-size: clamp(2.4rem, 11vw, 4.6rem); line-height: 1.12; letter-spacing: -0.04em; }
+.mn-no { color: var(--paper-faint); flex: none; }
+.mn-list a:hover b { color: #fff; }
+.mn-list a[aria-current="page"] b, .mn-list a[aria-current="page"] .mn-no { color: var(--rust-text); }
+.mn-list a[aria-current="page"] b { box-shadow: 0 0.12em 0 -0.02em var(--rust); }
+.mn-list li { animation: mn-rise 0.4s var(--fx-ease) calc(var(--i) * 60ms + 80ms) backwards; }
+.mn-close { align-self: flex-start; margin-top: 1rem; animation: mn-rise 0.4s var(--fx-ease) calc(var(--n, 4) * 60ms + 120ms) backwards; }
+.mn-kicker { animation: mn-rise 0.4s var(--fx-ease) backwards; }
+@keyframes mn-in { from { opacity: 0; } }
+@keyframes mn-out { to { opacity: 0; } }
+@keyframes mn-rise { from { opacity: 0; transform: translateY(1.25rem); } }
+@media (prefers-reduced-motion: reduce) {
+  .menu-sheet[open], .menu-sheet.out, .mn-list li, .mn-close, .mn-kicker { animation: none; }
+}
+@media (max-width: 380px) { .menu-btn span { display: none; } }
+
+/* ───── V6 인물 상세: 순위가 차오르고 꼬리표가 찍힌다 ───── */
+.sheetcard .id .rk { font-variant-numeric: tabular-nums; }
+.tchip { display: inline-block; margin: 0 0.35rem 0.3rem 0; padding: 0.05rem 0.55rem; font-size: 0.9rem; line-height: 1.55; border-radius: 2px;
+  color: var(--char-ink, var(--brass-ink)); box-shadow: inset 0 0 0 1px currentColor; }
+.stamp-in .tchip, .stamp-in .ab-name { animation: chip-stamp 0.4s var(--fx-ease) calc(var(--fx-t, 0.5s) + var(--k, 0) * 60ms) backwards; }
+.stamp-in .ab-name { display: inline-block; }
+@keyframes chip-stamp { from { opacity: 0; transform: scale(1.35) rotate(-4deg); } 60% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .stamp-in .tchip, .stamp-in .ab-name { animation: none; } }
+
+/* ───── V7 기록 복원 문구 ───── */
+.restore-wrap { display: block; position: relative; }
+.restore { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden; pointer-events: none;
+  background: var(--slate); transition: opacity 0.3s var(--fx-ease); }
+.restore.gone { opacity: 0; }
+.restore i { position: absolute; left: 0; right: 0; top: -40%; height: 40%; opacity: 0.5;
+  background: repeating-linear-gradient(to bottom, rgb(175 203 209 / 0.07) 0 1px, transparent 1px 4px);
+  animation: rs-scan 2.4s linear infinite; }
+.restore i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgb(175 203 209 / 0.28); }
+.restore em { position: relative; font-style: normal; font-family: var(--f-mono); font-size: 0.875rem; letter-spacing: 0.04em; color: var(--paper-faint); }
+@keyframes rs-scan { to { transform: translateY(350%); } }
+@media (prefers-reduced-motion: reduce) { .restore i { animation: none; top: 0; height: 100%; } }
+.polaroid .photo.restore-host .restore { background: var(--ink); }
+
+/* ───── V8 살아 있는 배경: 먼지와 가끔 지나가는 탐조등. 층은 하나 ───── */
+.fx-dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+
+/* ───── V9 번호 붙은 문서 판면 ───── */
+.doc-bignum { font-family: var(--f-display); font-weight: 900; font-size: clamp(4.5rem, 20vw, 8rem); line-height: 0.8; letter-spacing: -0.06em;
+  color: var(--brass-ink); font-variant-numeric: tabular-nums; margin-bottom: 0.2rem; }
+.doc-label { font-family: var(--f-mono); font-size: 0.875rem; letter-spacing: 0.32em; color: var(--sheet-faint); text-transform: uppercase; }
+.docsheet .doc > section { padding-left: 1.1rem; border-left: 4px solid var(--band, var(--brass-line)); }
+.docsheet .doc > section:nth-of-type(4n+1) { --band: var(--boundary-ink); }
+.docsheet .doc > section:nth-of-type(4n+2) { --band: var(--brass-ink); }
+.docsheet .doc > section:nth-of-type(4n+3) { --band: var(--rust-ink); }
+.docsheet .doc > section:nth-of-type(4n) { --band: var(--sheet-ink-3); }
+.docsheet .doc > section.doc-char { border-top: 0; }
+
+/* ───── V10 ARCHIVE PLAYER: 하단 고정 음악 막대. 곡이 없으면 만들지 않는다 ───── */
+.has-player { --player: 3.25rem; }
+.arc-bar { position: fixed; left: 0; right: 0; z-index: 19; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); height: var(--player);
+  display: flex; align-items: center; gap: 0.75rem; background: var(--ink-2); border-top: 1px solid var(--rule);
+  padding-left: max(var(--gutter-l), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter-r), env(safe-area-inset-right, 0px)); }
+html:not(.has-player) .arc-bar { display: none; }
+@media (min-width: 900px) { .arc-bar { bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); height: calc(var(--player) + env(safe-area-inset-bottom, 0px)); } }
+.ab-tag { flex: none; color: var(--brass); font-size: 0.75rem; letter-spacing: 0.14em; }
+@media (max-width: 479.98px) { .ab-tag { display: none; } }
+.ab-play { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--ink); background: var(--paper); margin-left: -0.35rem; }
+.ab-play:hover { background: #fff; }
+.ab-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; text-align: left; min-height: 44px; font-size: 0.95rem; color: var(--paper); }
+.ab-title b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc-bar .mb-eq { display: none; }
+.arc-bar.on .mb-eq { display: inline-flex; }
+.ab-open { flex: none; min-height: 44px; padding: 0 0.5rem; font-size: 0.875rem; color: var(--paper-dim); }
+.ab-open:hover { color: var(--paper); }
+
+/* 본문이 스크립트로 채워지기 전에 아래의 바닥글이 먼저 그려졌다가 밀려 내려가지 않게, 빈 본문 칸이 화면 높이를 미리 잡는다 */
+#app:has(> noscript:only-child) { min-height: 100vh; min-height: 100svh; }
+/* 움직임 줄이기: 스크롤에 묶인 읽기 진행선도 멈춘다 */
+@media (prefers-reduced-motion: reduce) { body:has(#app > .sheetcard) .top::after { animation: none; transform: scaleX(0); } }
+.docsheet .doc-head p.doc-bignum { font-family: var(--f-display); font-weight: 900; font-size: clamp(4.5rem, 20vw, 8rem); line-height: 0.8; letter-spacing: -0.06em; color: var(--brass-ink); max-width: none; }
+.docsheet .doc-head p.doc-label { font-family: var(--f-mono); font-weight: 400; font-size: 0.875rem; line-height: 1.4; letter-spacing: 0.32em; color: var(--sheet-faint); }
+/* 꼬리표 사이의 쉼표는 화면에는 보이지 않고 글자로만 남는다(복사와 낭독용) */
+.tsep { font-size: 0; line-height: 0; }

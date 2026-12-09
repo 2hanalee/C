@@ -486,7 +486,8 @@
     ["ready", "finished"].forEach(function (k) { if (e.viewTransition[k] && e.viewTransition[k].catch) e.viewTransition[k].catch(function () {}); });
     var a = order.indexOf(cameFrom), b = order.indexOf(page);
     var type = a === -1 || b === -1 || a === b ? "" : b > a ? "forward" : "back";
-    if (type) { try { e.viewTransition.types.add(type); } catch (err) {} }
+    // "page" 는 쪽을 옮기는 전환(검열 막대). 같은 쪽 안의 기록 넘김에는 붙지 않는다
+    try { e.viewTransition.types.add("page"); if (type) e.viewTransition.types.add(type); } catch (err) {}
     root.setAttribute("data-vt", type || "fade");
   });
 
@@ -548,6 +549,81 @@
       toneScan();
     }
   }
+
+  /* ── 전체 화면 메뉴 (V5) ──
+     머리띠의 「메뉴」 단추가 뒤 화면을 흐리게 하고 어둡게 덮은 판을 연다. 큰 한글 메뉴가 위에서부터 60ms 간격으로 떠오르고,
+     지금 있는 쪽만 녹빛으로 표시한다. 움직임 줄이기 설정이면 한꺼번에 나타난다(CSS). 판은 dialog 라서 Esc 로 닫히고 초점이 갇힌다 */
+  (function () {
+    var bar = document.querySelector(".top-in");
+    if (!bar || !document.createElement("dialog").showModal) return;
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "menu-btn";
+    btn.setAttribute("aria-haspopup", "dialog"); btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5h14M2 9h14M2 13h14"/></svg><span>메뉴</span>';
+    bar.appendChild(btn);
+    var dlg = document.createElement("dialog");
+    dlg.className = "menu-sheet";
+    dlg.setAttribute("aria-label", "주 메뉴");
+    dlg.innerHTML = '<div class="mn-in"><p class="mn-kicker mono">BLACKOUT</p><ol class="mn-list">' + NAV.map(function (n, i) {
+      var here = n[3] === page;
+      return '<li style="--i:' + i + '"><a href="' + n[0] + '"' + (here ? ' aria-current="page"' : "") + '><span class="mn-no mono">' + (i < 9 ? "0" : "") + (i + 1) + "</span><b>" + n[1] + "</b></a></li>";
+    }).join("") + '</ol><button type="button" class="btn mn-close">닫기</button></div>';
+    document.body.appendChild(dlg);
+    var shut = function () {
+      if (!dlg.open) return;
+      if (mq("(prefers-reduced-motion: reduce)")) { dlg.close(); return; }
+      dlg.classList.add("out");
+      setTimeout(function () { dlg.classList.remove("out"); if (dlg.open) dlg.close(); }, 160);
+    };
+    btn.addEventListener("click", function () { dlg.showModal(); btn.setAttribute("aria-expanded", "true"); dlg.querySelector("a[aria-current]") ? dlg.querySelector("a[aria-current]").focus() : dlg.querySelector("a").focus(); });
+    dlg.querySelector(".mn-close").addEventListener("click", shut);
+    dlg.addEventListener("click", function (e) { if (e.target === dlg || e.target.classList.contains("mn-in")) shut(); });
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); shut(); });
+    dlg.addEventListener("close", function () { btn.setAttribute("aria-expanded", "false"); btn.focus({ preventScroll: true }); });
+    // 지금 쪽의 항목을 누르면 그냥 닫는다
+    dlg.addEventListener("click", function (e) {
+      var a = e.target.closest ? e.target.closest("a[aria-current]") : null;
+      if (a) { e.preventDefault(); shut(); }
+    });
+  })();
+
+  /* ── 기록 복원 문구 (V7) ──
+     큰 그림이 들어오는 동안 빈 칸 대신 「기록을 복원하는 중…」 한 줄과 옅은 주사선을 보인다. 칸 크기는 CSS 의 aspect-ratio 가 이미 잡아 둔다.
+     문구 층은 그림 위에 겹쳐 놓기만 하므로 자리를 바꾸지 않는다. 그림이 오거나 실패하면 걷는다 */
+  (function () {
+    var BIG = "img.scene, img#portrait, img.art";
+    var mk = function () {
+      var s = document.createElement("span");
+      s.className = "restore"; s.setAttribute("aria-hidden", "true");
+      s.innerHTML = "<i></i><em>기록을 복원하는 중…</em>";
+      return s;
+    };
+    var watch = function (img) {
+      if (img.__restore || (img.complete && img.naturalWidth)) return;
+      img.__restore = true;
+      var host = img.parentNode;
+      var layer = mk();
+      if (img.classList.contains("scene")) {
+        // 그림 자체가 칸이라서 위치 기준이 될 감싸개를 둔다
+        var w = document.createElement("span");
+        w.className = "restore-wrap";
+        host.insertBefore(w, img); w.appendChild(img); host = w;
+      }
+      host.classList.add("restore-host");
+      host.appendChild(layer);
+      var done = function () { img.removeEventListener("load", done); img.removeEventListener("error", done); layer.classList.add("gone"); setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 400); };
+      img.addEventListener("load", done); img.addEventListener("error", done);
+    };
+    var scan = function (node) {
+      if (!node || node.nodeType !== 1) return;
+      if (node.matches && node.matches(BIG)) watch(node);
+      if (node.querySelectorAll) Array.prototype.forEach.call(node.querySelectorAll(BIG), watch);
+    };
+    scan(document.body);
+    if ("MutationObserver" in window) new MutationObserver(function (ms) {
+      ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, scan); });
+    }).observe(document.body, { childList: true, subtree: true });
+  })();
 
   root.classList.add("js");
 })();

@@ -28,6 +28,21 @@
   btn.innerHTML = ICON_NOTE + '<span class="mb-label">음악</span><span class="mb-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
   bar.appendChild(btn);
 
+  /* ── ARCHIVE PLAYER 막대 (V10) ──
+     곡이 있을 때만 화면 아래에 고정되는 막대. 재생·일시정지와 판 열기를 맡고, 머리띠의 단추도 그대로 둔다.
+     막대가 본문을 가리지 않도록 html.has-player 가 아래 여백(--player)을 더한다. */
+  var abar = document.createElement("div");
+  abar.className = "arc-bar";
+  abar.setAttribute("role", "region");
+  abar.setAttribute("aria-label", "ARCHIVE PLAYER");
+  abar.innerHTML =
+    '<span class="ab-tag mono">ARCHIVE PLAYER</span>' +
+    '<button type="button" class="ab-play" aria-label="재생">' + ICON_PLAY + "</button>" +
+    '<button type="button" class="ab-title"><span class="mb-eq" aria-hidden="true"><i></i><i></i><i></i></span><b></b></button>' +
+    '<button type="button" class="ab-open" aria-haspopup="dialog">곡 목록</button>';
+  document.body.appendChild(abar);
+  document.documentElement.classList.add("has-player");
+
   /* ── 플레이어 판 ── */
   var sheet = document.createElement("dialog");
   sheet.className = "music-sheet";
@@ -78,6 +93,10 @@
     playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
     playBtn.setAttribute("aria-label", on ? "일시정지" : "재생");
     btn.classList.toggle("on", on);
+    abar.classList.toggle("on", on);
+    abar.querySelector(".ab-title b").textContent = t.title + (t.by ? " · " + t.by : "");
+    abar.querySelector(".ab-play").innerHTML = on ? ICON_PAUSE : ICON_PLAY;
+    abar.querySelector(".ab-play").setAttribute("aria-label", on ? "일시정지" : "재생");
     btn.setAttribute("aria-label", on ? "음악, " + t.title + " 재생 중" : "음악");
     Array.prototype.forEach.call(sheet.querySelectorAll("[data-track]"), function (b) {
       if (+b.dataset.track === idx) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
@@ -123,6 +142,10 @@
     playBtn.focus();
   });
   playBtn.addEventListener("click", toggle);
+  abar.querySelector(".ab-play").addEventListener("click", toggle);
+  var openSheet = function () { btn.click(); };
+  abar.querySelector(".ab-title").addEventListener("click", openSheet);
+  abar.querySelector(".ab-open").addEventListener("click", openSheet);
   $(".ms-prev").addEventListener("click", function () { step(-1); });
   $(".ms-next").addEventListener("click", function () { step(1); });
   $(".ms-close").addEventListener("click", function () { sheet.close(); });
