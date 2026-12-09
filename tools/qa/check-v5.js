@@ -63,6 +63,7 @@ var CH = load("assets/js/characters.js", "CHARACTERS");
 var WORLD = load("assets/js/world.js", "WORLD"), TERMS = load("assets/js/world.js", "TERMS"), SEATS = load("assets/js/world.js", "SEATS");
 var ERAS = load("assets/js/timeline.js", "ERAS"), PLACES = load("assets/js/timeline.js", "PLACES");
 var QUOTES = load("assets/js/quotes.js", "QUOTES");
+var un = function (s) { return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&"); };
 var heightOf = function (c) { var m = (c.looks || "").match(/(\d{2,3})cm/); return m ? m[1] : null; };
 
 console.log("설정집 인물 " + bookChars.length + "인, 사이트 인물 " + CH.length + "인");
@@ -126,13 +127,91 @@ PLACES.forEach(function (p) { inBook("장소 " + p.name, p.text); });
 QUOTES.forEach(function (q) { inBook("입장 대사 " + q.name, q.lines.join(" ").replace(/^“|”$/g, "")); });
 var HTML = {};
 ["index.html", "characters.html", "world.html", "timeline.html", "webtoon.html"].forEach(function (f) { HTML[f] = rd(f); });
-var un = function (s) { return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&"); };
 (HTML["index.html"].match(/<p data-mark>[^<]*<\/p>/g) || []).forEach(function (p) { inBook("메인 세계관 문장", un(p.replace(/<\/?p[^>]*>/g, ""))); });
 ["fig-lead", "fig-ab-text", "fig-ab-name"].forEach(function (k) {
   var m = HTML["index.html"].match(new RegExp("<!--@" + k + "-->([\\s\\S]*?)<!--/@" + k + "-->")); if (m) inBook("메인 " + k, un(m[1]));
 });
 (HTML["index.html"].match(/class="king-text">.*?<\/span><span>([^<]*)<\/span>/) || []).slice(1).forEach(function (t) { inBook("메인 왕 문장", un(t)); });
 report("3) 사이트의 설정 문장이 모두 설정집 원문의 부분 문자열이다 (검사 " + scanned + "개)", bad, 20);
+
+/* 3b) 전수 포함: 설정집의 모든 내용 줄이 사이트 데이터·HTML 어디엔가 그대로 있다 */
+var coverage = (function () {
+  // 사이트가 내보내는 글: assets/js 데이터 파일의 모든 문자열 + HTML 파일의 글(태그 제거, 문자 참조 복원)
+  var corpus = [];
+  var walkVal = function (v) {
+    if (typeof v === "string") corpus.push(v);
+    else if (Array.isArray(v)) v.forEach(walkVal);
+    else if (v && typeof v === "object") Object.keys(v).forEach(function (k) { walkVal(v[k]); });
+  };
+  ["characters.js", "world.js", "timeline.js", "quotes.js", "webtoon.js"].forEach(function (f) {
+    var sb = { window: {} };
+    try { vm.runInNewContext(rd("assets/js/" + f), sb); } catch (x) { return; }
+    walkVal(sb.window);
+  });
+  ["index.html", "characters.html", "world.html", "timeline.html", "webtoon.html"].forEach(function (f) {
+    corpus.push(un(rd(f).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, "\n")));
+  });
+  var ws = function (t) { return t.replace(/\s+/g, " ").trim(); };
+  var hay = ws(corpus.join("\n"));
+  var hayNoQ = hay.replace(/[“”"]/g, "");
+  var toc = lines.findIndex(function (l) { return /^## 목차/.test(l); }) + 1;
+  var tocEnd = lines.findIndex(function (l, i) { return i + 1 > toc && /^# /.test(l); }) + 1;
+  var r0 = lines.findIndex(function (l) { return /^## 칠좌 사이의 관계/.test(l); }) + 1;
+  var r1 = r0; while (r1 <= lines.length && lines[r1 - 1] !== "---") r1++;
+  var excluded = function (n) { // 1-based 줄 번호. 목차, 칠좌 사이의 관계 절(--- 까지), 제9장 이후
+    return (n >= toc && n < tocEnd) || (n >= r0 && n <= r1) || (ch9 >= 0 && n >= ch9 + 1);
+  };
+  var misses = [], units = 0;
+  var want = function (n, kind, t) {
+    t = ws(String(t).replace(/\*\*/g, ""));
+    if (!t) return;
+    units++;
+    if (hay.indexOf(t) < 0 && hayNoQ.indexOf(t.replace(/[“”"]/g, "")) < 0) misses.push({ line: n, kind: kind, text: t });
+  };
+  lines.forEach(function (raw, idx) {
+    var n = idx + 1, l = raw.replace(/\s+$/, ""), m;
+    if (excluded(n) || l === "" || l === "---") return;
+    if ((m = l.match(/^# (.+)$/))) { want(n, "장 제목", m[1]); return; }
+    if ((m = l.match(/^## (.+)$/))) {
+      var parts = m[1].split(" · ");
+      if (parts.length > 1 && hay.indexOf(ws(m[1])) < 0) parts.forEach(function (p) { want(n, "소제목", p); }); else want(n, "소제목", m[1]);
+      return;
+    }
+    if (l.charAt(0) === "|") {
+      var row = l.replace(/^\|\s*/, "").replace(/\s*\|$/, "").split(/\s*\|\s*/);
+      if (/^-+$/.test(row[0])) return;
+      row.forEach(function (c) { if (c !== "—") want(n, "표 칸", c); });
+      return;
+    }
+    if ((m = l.match(/^> (.*)$/))) { want(n, "인용", m[1]); return; }
+    if ((m = l.match(/^- \*\*(.+?)\*\*: (.*)$/))) {
+      var key = m[1], val = m[2];
+      var std = ["소속·역할", "고유능력", "능력 계열", "외형", "말투"].indexOf(key) >= 0;
+      var pk = key.match(/^왕의 패시브 — (.+)$/);
+      if (pk) { want(n, "프로필 패시브명", pk[1]); want(n, "프로필 패시브", val); return; }
+      if (!std) want(n, "항목 말머리", key);
+      if (key === "고유능력") {
+        var ab = val.match(/^「(.+?)」 — ([\s\S]*)$/);
+        if (ab) { want(n, "고유능력명", ab[1]); want(n, "고유능력", ab[2]); return; }
+      }
+      if (key === "능력 계열") { val.split(/,\s*/).forEach(function (t) { want(n, "능력 계열", t); }); return; }
+      if (key === "외형" && val === "-") return;
+      want(n, "프로필 " + key, val);
+      return;
+    }
+    if ((m = l.match(/^(\d+)\. (.*)$/))) {
+      var lab = m[2].match(/^\*\*(.+?)\*\*[:：]? ?(.*)$/);
+      if (lab) { want(n, "번호 항목 말머리", lab[1]); want(n, "번호 항목", lab[2]); } else want(n, "번호 항목", m[2]);
+      return;
+    }
+    want(n, "문단", l);
+  });
+  return { misses: misses, units: units };
+})();
+(function () {
+  report("3b) 설정집의 모든 내용 줄이 사이트에 그대로 있다 (대조 " + coverage.units + "줄)",
+    coverage.misses.map(function (m) { return "L" + m.line + " [" + m.kind + "] " + m.text.slice(0, 60); }), 80);
+})();
 
 /* 4) 제9장과 칠좌 사이의 관계 */
 (function () {
