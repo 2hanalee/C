@@ -20,22 +20,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="assets/css/site.css">
+<!-- 입장 연출이 뜰 방문이면 스크립트가 연출을 열 때까지 본문을 감춰 둔다. 3초 안에 열리지 않으면 그냥 보인다 -->
+<script>try{if(sessionStorage.getItem("blackout.gate")!=="seen"||location.hash==="#gate"){document.documentElement.classList.add("gate-boot");setTimeout(function(){document.documentElement.classList.remove("gate-boot")},3000)}}catch(e){}</script>
 </head>
 <body data-page="main">
 <a class="skip" href="#cover">본문으로 건너뛰기</a>
 
-<!-- 입장 연출: 대사가 한 글자씩 켜지고, 정전된 뒤 로고가 떠오른다. 자바스크립트가 없으면 숨은 채로 남는다 -->
+<!-- 입장 연출: 꺼진 화면에서 로고가 형광등처럼 깜빡이며 켜지고, 대사가 한 글자씩 찍힌 뒤 단추가 떠오른다. 자바스크립트가 없으면 숨은 채로 남는다 -->
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="입장 연출" tabindex="-1" hidden>
+  <div class="gate-noise" aria-hidden="true"></div>
+  <div class="gate-scan" aria-hidden="true"></div>
   <div class="gate-lamp" id="gate-lamp" aria-hidden="true"></div>
   <div class="gate-vignette" aria-hidden="true"></div>
   <div class="gate-stage">
+    <div class="gate-logo" id="gate-logo">
+      <img src="assets/img/brand/wordmark.svg" alt="BLACKOUT" width="1558" height="196">
+      <p>마법소녀 아카데미</p>
+    </div>
     <p class="gate-quote" id="gate-quote"></p>
     <p class="gate-by" id="gate-by"></p>
-  </div>
-  <div class="gate-cut" id="gate-cut" aria-hidden="true"></div>
-  <div class="gate-logo" id="gate-logo">
-    <img src="assets/img/brand/wordmark.svg" alt="BLACKOUT" width="1558" height="196">
-    <p>마법소녀 아카데미</p>
   </div>
   <div class="gate-acts">
     <button class="gate-skip" id="gate-skip" type="button">건너뛰기</button>
@@ -46,10 +49,65 @@
 
 <header class="top">
   <div class="top-in">
-    <a class="lockup" href="#cover" aria-label="블랙아웃 메인으로"><img src="assets/img/brand/wordmark.svg" alt="BLACKOUT" width="1558" height="196"><span>마법소녀 아카데미</span></a>
+    <a class="lockup" href="#covers" aria-label="블랙아웃 메인으로"><img src="assets/img/brand/wordmark.svg" alt="BLACKOUT" width="1558" height="196"><span>마법소녀 아카데미</span></a>
     <nav class="top-nav" aria-label="주 메뉴" data-nav></nav>
   </div>
 </header>
+
+<!-- 구획 표지: 세계관, 인물, 칠왕정, 연표. 휴대폰은 옆으로 밀어 넘기고, 넓은 화면은 화살표로 넘긴다. 아래의 긴 메인은 그대로 둔다 -->
+<section class="covers" id="covers" aria-roledescription="carousel" aria-label="구획 표지">
+  <div class="cv-track" data-cv-track>
+      <article class="cv cv-archive" aria-roledescription="slide" aria-label="01 / 04 세계관">
+        <div class="cv-art" aria-hidden="true"><img class="cv-seal" src="assets/img/emblems/academy-insignia.webp" alt="" width="512" height="512" decoding="async"></div>
+        <p class="cv-no mono"><b>01</b> / 04</p>
+        <div class="cv-in">
+          <p class="cv-big" aria-hidden="true">ARCHIVE</p>
+          <p class="cv-name">세계관</p>
+          <i class="cv-rule" aria-hidden="true"></i>
+          <p class="cv-sub">하란 아카데미 문서철</p>
+          <a class="cv-go" href="world.html" aria-label="세계관 기록 열람">기록 열람<span aria-hidden="true">↓</span></a>
+        </div>
+      </article>
+      <article class="cv cv-dossier" aria-roledescription="slide" aria-label="02 / 04 인물">
+        <div class="cv-art" aria-hidden="true"><img class="cv-key" src="assets/img/hero/reina-cover.webp" alt="" width="1425" height="822" decoding="async"></div>
+        <p class="cv-no mono"><b>02</b> / 04</p>
+        <div class="cv-in">
+          <p class="cv-big" aria-hidden="true">DOSSIER</p>
+          <p class="cv-name">인물</p>
+          <i class="cv-rule" aria-hidden="true"></i>
+          <p class="cv-sub">하란 아카데미 인사 기록</p>
+          <a class="cv-go" href="characters.html" aria-label="인물 기록 열람">기록 열람<span aria-hidden="true">↓</span></a>
+        </div>
+      </article>
+      <article class="cv cv-seats" aria-roledescription="slide" aria-label="03 / 04 칠왕정">
+        <div class="cv-art" aria-hidden="true"><img class="cv-seal" src="assets/img/emblems/celestis.webp" alt="" width="512" height="512" decoding="async"></div>
+        <p class="cv-no mono"><b>03</b> / 04</p>
+        <div class="cv-in">
+          <p class="cv-big" aria-hidden="true">SEVEN SEATS</p>
+          <p class="cv-name">칠왕정</p>
+          <i class="cv-rule" aria-hidden="true"></i>
+          <p class="cv-sub">이계의 왕과 칠좌</p>
+          <a class="cv-go" href="world.html#throne" aria-label="칠왕정 기록 열람">기록 열람<span aria-hidden="true">↓</span></a>
+        </div>
+      </article>
+      <article class="cv cv-chronicle" aria-roledescription="slide" aria-label="04 / 04 연표">
+        <div class="cv-art" aria-hidden="true"></div>
+        <p class="cv-no mono"><b>04</b> / 04</p>
+        <div class="cv-in">
+          <p class="cv-big" aria-hidden="true">CHRONICLE</p>
+          <p class="cv-name">연표</p>
+          <i class="cv-rule" aria-hidden="true"></i>
+          <p class="cv-sub">하란 아카데미 사건 일지</p>
+          <a class="cv-go" href="timeline.html" aria-label="연표 기록 열람">기록 열람<span aria-hidden="true">↓</span></a>
+        </div>
+      </article>
+  </div>
+  <div class="cv-ui">
+    <button class="cv-arrow" type="button" data-cv-step="-1" aria-label="이전 표지" disabled><svg width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8.5 3 4.5 7l4 4"/></svg></button>
+    <div class="cv-dots" role="group" aria-label="표지 고르기"><button type="button" aria-label="01 세계관" aria-current="true"></button><button type="button" aria-label="02 인물"></button><button type="button" aria-label="03 칠왕정"></button><button type="button" aria-label="04 연표"></button></div>
+    <button class="cv-arrow" type="button" data-cv-step="1" aria-label="다음 표지"><svg width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5.5 3l4 4-4 4"/></svg></button>
+  </div>
+</section>
 
 <div class="sheet">
   <nav class="rail" aria-label="이 페이지 목차">
@@ -190,6 +248,7 @@
 <script src="assets/js/world.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/js/intro.js"></script>
+<script src="assets/js/covers.js"></script>
 <script src="assets/js/player.js"></script>
 </body>
 </html>

@@ -517,5 +517,37 @@
   window.BLACKOUT.swap = swap;
   window.BLACKOUT.arrows = arrows;
 
+  /* ── 흑백→컬러 ──
+     인물 카드(.rcard), 상세의 초상(.polaroid), 메인의 대표 인물(.figure)에 tone-on 을 붙이면 컬러로 돌아온다(CSS).
+     커서는 CSS 의 :hover 가 맡고, 여기서는 누름과 휴대폰의 「화면 가운데」를 맡는다.
+     목록은 검색할 때마다 다시 그려지므로 새로 생긴 카드를 다시 지켜본다. 움직임 줄이기 설정이면 CSS 가 처음부터 컬러로 둔다 */
+  var TONE = ".rcard, .polaroid, .figure";
+  var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+  if (!mq("(prefers-reduced-motion: reduce)")) {
+    document.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") return;
+      var t = e.target.closest ? e.target.closest(TONE) : null;
+      if (t) t.classList.add("tone-on");
+    }, { passive: true });
+    if (mq("(hover: none)") && "IntersectionObserver" in window && "MutationObserver" in window) {
+      // 화면 높이의 가운데 4분의 1 띠에 걸친 카드만 컬러로
+      var toneIO = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { e.target.classList.toggle("tone-on", e.isIntersecting); });
+      }, { rootMargin: "-38% 0px -38% 0px" });
+      var toneQueued = false;
+      var toneScan = function () {
+        toneQueued = false;
+        toneIO.disconnect();
+        Array.prototype.forEach.call(document.querySelectorAll(TONE), function (el) { toneIO.observe(el); });
+      };
+      new MutationObserver(function () {
+        if (toneQueued) return;
+        toneQueued = true;
+        requestAnimationFrame(toneScan);
+      }).observe(document.body, { childList: true, subtree: true });
+      toneScan();
+    }
+  }
+
   root.classList.add("js");
 })();
