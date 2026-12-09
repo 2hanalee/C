@@ -1309,3 +1309,8 @@ button.kw.term:hover { text-decoration-style: solid; }
 
 @media (min-width: 640px) { .folders li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (max-width: 899.98px) { .thrones li:last-child:nth-child(even) { grid-column: 1 / -1; } }
+
+/* 세계관 문서: 말머리 목록과 번호 목록 */
+.doc .doc-item strong { font-weight: 700; margin-right: 0.15em; }
+.doc .doc-steps { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.45rem; }
+.sc-story p + p { margin-top: 0.7rem; }

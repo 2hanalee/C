@@ -17,7 +17,7 @@
   PLACES.forEach(function (p) { placeById[p.id] = p; });
 
   // 문서 머리에 놓는 세력 기호
-  var MARKS = { academy: "faction-academy", throne: "celestis", consortium: "faction-consortium" };
+  var MARKS = { academy: "faction-academy", throne: "celestis", consortium: "faction-consortium", border: "faction-grey-zone" };
   var ARROW = '<svg class="go-ico" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 7h9M8 3.5 11.5 7 8 10.5"/></svg>';
   var LOCK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>';
 
@@ -66,7 +66,13 @@
       var table = b.table ? '<div class="doc-table-wrap" tabindex="0" role="region" aria-label="' + esc(b.h) + ' 표"><table class="doc-table"><thead><tr>' + b.table.head.map(function (h) { return '<th scope="col">' + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
         b.table.rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + mark(esc(c)) + "</td>" : '<th scope="row">' + esc(c) + "</th>"; }).join("") + "</tr>"; }).join("") +
         "</tbody></table></div>" + (b.table.note ? '<p class="doc-table-note">' + esc(b.table.note) + "</p>" : "") : "";
-      return "<section><h2>" + esc(b.h) + "</h2>" + (b.p || []).map(function (t) { return "<p>" + mark(esc(t)) + "</p>"; }).join("") + table + (b.after || []).map(function (t) { return "<p>" + mark(esc(t)) + "</p>"; }).join("") + "</section>";
+      // items 는 { l, t } 목록이다. l 은 굵은 말머리이고, 없으면 번호 목록으로 그린다
+      var item = function (it) { return "<p" + (it.l ? ' class="doc-item"' : "") + ">" + (it.l ? "<strong>" + esc(it.l) + "</strong> " : "") + mark(esc(it.t)) + "</p>"; };
+      var items = (b.items || []).length
+        ? (b.ordered ? '<ol class="doc-steps">' + b.items.map(function (it) { return "<li>" + mark(esc(it.t)) + "</li>"; }).join("") + "</ol>" : b.items.map(item).join(""))
+        : "";
+      var after = (b.after || []).map(function (t) { return typeof t === "string" ? "<p>" + mark(esc(t)) + "</p>" : item(t); }).join("");
+      return "<section><h2>" + esc(b.h) + "</h2>" + (b.p || []).map(function (t) { return "<p>" + mark(esc(t)) + "</p>"; }).join("") + items + table + after + "</section>";
     }).join("");
     var places = (d.places || []).filter(function (id) { return placeById[id]; }).map(function (id) {
       return '<li><a href="timeline.html#' + id + '">' + esc(placeById[id].name) + "</a></li>";

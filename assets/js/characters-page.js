@@ -15,13 +15,13 @@
   var FACTIONS = [
     ["all", "전체"],
     ["academy", "하란 아카데미"],
-    ["villain", "아카데미 빌런"],
+    ["villain", "아카데미의 그림자"],
     ["throne", "칠왕정"],
     ["border", "경계인·연예계·기업 연합·용병"],
   ];
   var factionName = function (f) { return FACTIONS.filter(function (x) { return x[0] === f; })[0][1]; };
-  // 데이터의 가운뎃점 목록은 화면에서 쉼표로 읽히게 바꾼다
-  var plain = function (s) { return String(s || "").replace(/\s*·\s*/g, ", "); };
+  // 설정집의 「 / 」 목록은 화면에서 쉼표로 읽히게 바꾼다
+  var plain = function (s) { return String(s || "").replace(/\s+\/\s+/g, ", ").replace(/\s*·\s*/g, ", "); };
   // 공개 랭킹의 빈자리. 인물이 아니라 순위표에만 나타난다.
   var VOIDS = [
     { rank: 3, struck: true, note: "삭제" },
@@ -34,7 +34,6 @@
     neisa: "seat-neisa", orgam: "seat-orgam", lagbar: "seat-lagbar", nemuri: "seat-nemuri",
   };
   var ARROW = '<svg class="go-ico" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 7h9M8 3.5 11.5 7 8 10.5"/></svg>';
-  var LOCK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>';
 
   var state = { faction: "all", q: "", view: B.local.get("blackout.view") === "board" ? "board" : "card", listY: 0 };
 
@@ -57,7 +56,6 @@
   };
   var rankClass = function (c) { return c.rank == null ? " label" : c.rank === 0 ? " zero" : ""; };
   var subline = function (c) { return [c.alias, plain(c.role)].filter(Boolean).join(", "); };
-  var hiddenCount = function (c) { return c.internal.length + c.secret.length; };
   var moveHtml = function (c) {
     if (!c.move) return "";
     var up = c.move > 0;
@@ -100,23 +98,22 @@
     if (state.faction !== "all" && c.faction !== state.faction) return false;
     var q = state.q.trim().toLowerCase();
     if (!q) return true;
-    var hay = [c.name, c.alias, c.role, c.kind, c.ability ? c.ability.name : "", c.traits.join(" ")].join(" ").toLowerCase();
+    var hay = [c.name, c.alias, c.role, c.ability ? c.ability.name : "", c.tags.join(" ")].join(" ").toLowerCase();
     return hay.indexOf(q) !== -1;
   };
 
   var cardHtml = function (c) {
-    var n = hiddenCount(c);
     var visited = B.seen.has("c", c.id);
     return "<li" + styleVars(c) + '><a class="rcard" href="#' + c.id + '">' +
       '<span class="clip" aria-hidden="true"></span>' + photo(c, false) +
       '<span class="rc-body">' +
         '<span class="rc-top"><span class="rc-no">기록 ' + no2(c.no) + '</span><span class="pill">' + esc(rankPill(c)) + "</span></span>" +
         '<b class="rc-name">' + esc(c.name) + "</b>" +
-        '<span class="rc-alias">' + esc(subline(c) || c.kind) + "</span>" +
-        '<span class="rc-dl"><span class="k">구분</span><span>' + esc(plain(c.kind)) + "</span>" +
-          (c.ability ? '<span class="k">능력</span><span>' + esc(c.ability.name) + "</span>" : "") + "</span>" +
-        '<span class="rc-foot"><span class="rc-hidden' + (n ? "" : " zero") + '">' + (n ? LOCK + "가려진 기록 " + n + "건" : "가려진 기록 없음") + "</span>" +
-          '<span class="go">기록 열람' + ARROW + "</span></span>" +
+        '<span class="rc-alias">' + esc(subline(c)) + "</span>" +
+        (c.ability || c.tags.length ? '<span class="rc-dl">' +
+          (c.ability ? '<span class="k">능력</span><span>' + esc(c.ability.name) + "</span>" : "") +
+          (c.tags.length ? '<span class="k">계열</span><span>' + esc(c.tags.join(", ")) + "</span>" : "") + "</span>" : "") +
+        '<span class="rc-foot"><span class="go">기록 열람' + ARROW + "</span></span>" +
       "</span></a>" +
       (visited ? '<i class="stamp-read' + (state.justRead === c.id ? " just" : "") + '" aria-label="열람한 기록">열람함</i>' : "") + "</li>";
   };
@@ -128,8 +125,8 @@
     var rows = list.map(function (c) {
       return { key: c.rank == null ? 1000 + c.no : c.rank, html:
         '<li class="f-' + c.faction + (B.seen.has("c", c.id) ? " seen" : "") + '"><a class="row" href="#' + c.id + '"><span class="rk' + rankClass(c) + '">' + esc(rankText(c)) + "</span>" +
-        '<span class="who"><b>' + esc(c.name) + "</b><span>" + esc(subline(c) || c.kind) + "</span></span>" +
-        '<span class="st">' + moveHtml(c) + "<span>" + esc(c.ability ? c.ability.name : plain(c.kind)) + "</span></span>" + ARROW + "</a></li>" };
+        '<span class="who"><b>' + esc(c.name) + "</b><span>" + esc(subline(c)) + "</span></span>" +
+        '<span class="st">' + moveHtml(c) + "<span>" + esc(c.ability ? c.ability.name : plain(c.role)) + "</span></span>" + ARROW + "</a></li>" };
     });
     // 빈자리는 검색 중이 아닐 때, 아카데미가 보이는 목록에만 넣는다
     if (!state.q.trim() && (state.faction === "all" || state.faction === "academy")) {
@@ -197,39 +194,13 @@
     });
   };
 
-  /* ───── 문장 목록 ─────
-     성격, 과거, 지금, 외형, 덧붙임은 정리본 문장을 문장 단위로 나눈 목록이다.
-     항목이 글자면 공개 문장이고, { t, ref } 면 같은 인물의 가려진 기록(주제 ref)과 열쇠를 함께 쓰는 먹칠 문장이다. */
-  var partOf = function (c, it) {
-    if (typeof it === "string") return { text: it };
-    var ns = "c:" + c.id, key, lv;
-    var i = c.internal.map(function (r) { return r.topic; }).indexOf(it.ref);
-    var s = c.secret.map(function (r) { return r.topic; }).indexOf(it.ref);
-    if (s !== -1) { key = ns + ":s" + s; lv = 2; } else { key = ns + ":i" + i; lv = 1; }
-    return { lv: lv, key: key, topic: it.ref, owner: c.name + "의", text: it.t };
+  /* ───── 본문 ─────
+     설정집의 문단을 그대로 싣는다. 문단 안의 줄바꿈(대사 줄)은 줄바꿈으로 보여 준다. */
+  var para = function (t) { return "<p>" + esc(t).replace(/\n/g, "<br>") + "</p>"; };
+  var storySection = function (c) {
+    if (!c.story || !c.story.length) return "";
+    return '<section class="sc-sec sc-story"><h2>이야기</h2>' + c.story.map(para).join("") + "</section>";
   };
-  // 같은 기록을 가리키는 문장이 이어지면 막대 하나로 묶는다. 문장 사이는 원문처럼 공백 하나다
-  var sentenceLine = function (c, list) {
-    var parts = [];
-    list.forEach(function (it) {
-      var p = partOf(c, it), last = parts[parts.length - 1];
-      if (p.key && last && last.key === p.key) last.text += " " + p.text;
-      else parts.push(p);
-    });
-    return parts.map(function (p) { return p.key ? B.redact(p) : esc(p.text); }).join(" ");
-  };
-  var hasBar = function (list) { return (list || []).some(function (it) { return typeof it !== "string"; }); };
-  // 문장 목록 구획. 칸이 비어 있으면 그리지 않는다
-  var textSection = function (c, title, list) {
-    if (!list || !list.length) return "";
-    return '<section class="sc-sec sc-past"><h2>' + title + "</h2><p>" + sentenceLine(c, list) + "</p></section>";
-  };
-  var noteList = function (c) {
-    if (!c.notes || !c.notes.length) return "";
-    return '<section class="sc-sec sc-past"><h2>덧붙임</h2><ul class="past-traces">' +
-      c.notes.map(function (it) { return "<li>" + sentenceLine(c, [it]) + "</li>"; }).join("") + "</ul></section>";
-  };
-  var anyBar = function (c) { return ["personality", "past", "now", "appearance", "notes"].some(function (k) { return hasBar(c[k]); }); };
 
   /* ───── 상세 ───── */
   var renderDetail = function (c) {
@@ -241,17 +212,12 @@
     var i = ALL.indexOf(c);
     var prev = ALL[(i - 1 + ALL.length) % ALL.length];
     var next = ALL[(i + 1) % ALL.length];
-    var rels = c.relations.map(function (r) {
-      var o = byId[r.id];
-      return '<li><a href="#' + o.id + '"><b>' + esc(o.name) + "</b><span>" + esc(r.note) + "</span>" + ARROW + "</a></li>";
-    }).join("");
     var emotes = !c.image ? "" :
       '<div class="emotes" role="group" aria-label="표정 고르기">' + EMOTES.map(function (e, n) {
         var src = n === 0 ? c.image : (c.emotes && c.emotes[e]);
         return '<button type="button" aria-pressed="' + (n === 0) + '"' + (src ? ' data-src="' + esc(src) + '"' : ' disabled title="이 표정은 아직 준비 중입니다"') + ">" + e + "</button>";
       }).join("") + "</div>";
     var caption = c.image ? "등록 사진, 평상시 표정" : c.fallen ? "전사자의 기록" : SEAT_SYMBOL[c.id] ? "사진 대신 문장을 붙여 둔 기록" : "사진 대신 실루엣을 붙여 둔 기록";
-    var list = B.records(c.internal, c.secret, "c:" + c.id, c.name + "의");
 
     app.innerHTML =
       '<nav class="crumbs" aria-label="기록 이동"><a class="back" href="#list">' +
@@ -269,28 +235,20 @@
               "<div><h1>" + esc(c.name) + "</h1>" + (c.alias ? "<p>" + esc(c.alias) + "</p>" : "") + "</div></div>" +
             (c.quote ? '<blockquote class="said"><p>' + esc(c.quote) + "</p></blockquote>" : "") +
             '<dl class="form">' +
-              "<dt>구분</dt><dd>" + esc(plain(c.kind)) + "</dd>" +
-              "<dt>소속</dt><dd>" + esc(factionName(c.faction)) + "</dd>" +
-              (c.role ? "<dt>직위</dt><dd>" + esc(plain(c.role)) + "</dd>" : "") +
-              "<dt>성격</dt><dd>" + esc(c.traits.join(", ")) + "</dd>" +
+              "<dt>분류</dt><dd>" + esc(factionName(c.faction)) + "</dd>" +
+              "<dt>소속·역할</dt><dd>" + esc(plain(c.role)) + "</dd>" +
+              (c.tags.length ? "<dt>능력 계열</dt><dd>" + esc(c.tags.join(", ")) + "</dd>" : "") +
             "</dl>" +
-            '<section class="sc-sec"><h2>개요</h2><p>' + esc(c.summary) + "</p></section>" +
-            textSection(c, "성격", c.personality) +
-            textSection(c, "과거", c.past) +
-            textSection(c, c.faction === "throne" ? "지금과 목표" : "지금", c.now) +
-            (c.ability ? '<section class="sc-ability"><h2>능력</h2><p class="ab-name">' + esc(c.ability.name) + "</p><p>" + esc(c.ability.text) + "</p>" +
-              (c.ability.limit ? '<p class="ab-limit"><strong>한계</strong> ' + esc(c.ability.limit) + "</p>" : "") + "</section>" : "") +
-            (c.passive ? '<section class="sc-ability sc-passive"><h2>왕의 패시브</h2><p class="ab-name">' + esc(c.passive.name) + "</p><p>" + esc(c.passive.text) + "</p></section>" : "") +
-            textSection(c, "외형", c.appearance) +
-            (c.voice && c.voice.text ? '<section class="sc-sec sc-voice"><h2>말투</h2><p>' + esc(c.voice.text) + "</p></section>" : "") +
-            noteList(c) +
-            (anyBar(c) ? '<p class="past-note mono">검게 가린 문장은 누르면 열람할 수 있습니다.</p>' : "") +
-            (rels ? '<section class="sc-sec"><h2>관계</h2><ul class="rel">' + rels + "</ul></section>" : "") +
+            '<section class="sc-sec"><h2>개요</h2>' + para(c.summary) + "</section>" +
+            storySection(c) +
+            (c.ability ? '<section class="sc-ability"><h2>고유능력</h2><p class="ab-name">' + esc(c.ability.name) + "</p>" + para(c.ability.text) + "</section>" : "") +
+            (c.passive ? '<section class="sc-ability sc-passive"><h2>왕의 패시브</h2><p class="ab-name">' + esc(c.passive.name) + "</p>" + para(c.passive.text) + "</section>" : "") +
+            (c.looks ? '<section class="sc-sec"><h2>외형</h2>' + para(c.looks) + "</section>" : "") +
+            (c.speech ? '<section class="sc-sec sc-voice"><h2>말투</h2>' + para(c.speech) + "</section>" : "") +
             '<div class="platforms" data-chat data-chat-with="' + esc(c.name) + '"></div>' +
           "</div>" +
         "</div>" +
       "</article>" +
-      B.hiddenSection(list) +
       '<nav class="pager" aria-label="앞뒤 인물">' +
         '<a href="#' + prev.id + '"><span class="mono">이전 기록</span><b>' + esc(prev.name) + "</b></a>" +
         '<a href="#' + next.id + '"><span class="mono">다음 기록</span><b>' + esc(next.name) + "</b></a></nav>";

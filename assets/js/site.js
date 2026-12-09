@@ -327,14 +327,13 @@
     if (!c) return;
     var set = function (key, text) { var el = box.querySelector('[data-f="' + key + '"]'); if (el && text) el.textContent = text; return el; };
     set("name", c.name);
-    set("sub", [c.alias, c.role].filter(Boolean).join(", "));
-    set("lead", c.hook || c.summary);
+    set("sub", [c.alias, c.role.split(" / ")[1]].filter(Boolean).join(", "));
+    // 개요는 본문 첫 문단의 첫 문장만 메인에 싣는다
+    set("lead", (c.summary.match(/^[\s\S]*?[.!?]['"”’]*(?= |$)/) || [c.summary])[0]);
     if (c.rank != null) { var rk = set("rk", String(c.rank)); if (rk) rk.setAttribute("aria-label", "랭킹 " + c.rank + "위"); }
-    var traits = box.querySelector('[data-f="traits"]');
-    if (traits) traits.innerHTML = c.traits.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
-    if (c.ability) { set("ab-name", c.ability.name); set("ab-text", c.ability.text + (c.ability.limit ? " " + c.ability.limit : "")); }
-    var n = (c.internal || []).length + (c.secret || []).length;
-    set("note", n ? "이 기록에는 가려진 기록 " + n + "건이 붙어 있습니다. 카드를 열면 내부 기록과 기밀을 볼 수 있습니다." : "이 기록에는 가려진 기록이 없습니다.");
+    var tags = box.querySelector('[data-f="traits"]');
+    if (tags) tags.innerHTML = c.tags.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+    if (c.ability) { set("ab-name", c.ability.name); set("ab-text", c.ability.text); }
   });
   // 용지 위에 쓸 고유색. 밝은 색은 용지에서 읽히도록 어둡게 내린다
   var inkOn = function (hex, bg) {
@@ -357,7 +356,7 @@
   var KW = [
     ["인공 전투력 프로젝트", "b"], ["하란 아카데미", ""], ["역천의 군주", ""], ["왕의 패시브", "b"], ["별이 떨어진 밤", "r"],
     ["칠왕정", ""], ["칠좌", ""], ["경계인", ""], ["기업 연합", "b"], ["상위권 심사", "b"], ["사건 동결", "b"], ["도전전", "b"],
-    ["공석", "r"], ["학생위원회", ""], ["감독부", ""], ["랭킹", "b"],
+    ["타락 마법소녀", "r"], ["부관", ""], ["공석", "r"], ["학생위원회", ""], ["감독부", ""], ["랭킹", "b"],
   ];
   var termByName = {};
   (window.TERMS || []).forEach(function (t) { termByName[t.term] = t; });
@@ -399,6 +398,9 @@
     if (tail) { next.data = next.data.slice(tail.length); wrap.appendChild(document.createTextNode(tail)); }
     em.parentNode.replaceChild(wrap, em);
   });
+
+  // 정적인 화면에서 data-mark 를 단 문단에도 핵심어를 표시한다
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mark]"), function (el) { el.innerHTML = mark(el.innerHTML); });
 
   var termSheet = null, termFrom = null;
   var docTitle = function (id) {
