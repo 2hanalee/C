@@ -1,6 +1,6 @@
 // 세계관 문서 9건. 이 파일은 tools/qa/build-site.js 가 독자용 설정집(docs/source/reader-settings.md)에서 만든다. 손으로 고치지 않는다.
 // 문장은 설정집 그대로다(마크다운 굵은 글씨 표시만 뺐다). 관계를 다루는 장과 절은 싣지 않는다.
-// body 구획: { seats: true } 칠좌 일람, 그 밖에는 { h, p?, items?, table?, after? }.
+// body 구획: { seats: true } 칠좌 일람, 그 밖에는 { h, p?, items?, table?, after? }, { chars: [인물 id] } 는 인물 기록을 문서 안에 펼친다. chapters 는 문서가 담은 장 제목.
 //   items 는 { l, t } 목록(l 은 굵은 말머리, 없을 수 있다), table 은 { head, rows }, ordered 가 true 면 번호 목록이다.
 window.WORLD = [
  {
@@ -81,7 +81,10 @@ window.WORLD = [
   ],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제1장 세계"
+  ]
  },
  {
   "id": "chronicle",
@@ -123,7 +126,10 @@ window.WORLD = [
   ],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제1장 세계"
+  ]
  },
  {
   "id": "fallen",
@@ -159,7 +165,10 @@ window.WORLD = [
   "people": [],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제1장 세계"
+  ]
  },
  {
   "id": "throne",
@@ -211,7 +220,11 @@ window.WORLD = [
   ],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제1장 세계",
+   "제4장 칠왕정"
+  ]
  },
  {
   "id": "conflict",
@@ -246,7 +259,10 @@ window.WORLD = [
   ],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제1장 세계"
+  ]
  },
  {
   "id": "border",
@@ -283,7 +299,10 @@ window.WORLD = [
   ],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제5장 경계인"
+  ]
  },
  {
   "id": "idol",
@@ -293,7 +312,16 @@ window.WORLD = [
   "body": [
    {
     "h": "마법소녀 아이돌 그룹",
-    "items": [],
+    "items": [
+     {
+      "l": "소속",
+      "t": "오필리아 진의 연예 에이전시 기획, 기업 연합 굿즈 사업부 후원"
+     },
+     {
+      "l": "구성",
+      "t": "이연하, 윤다온, 노아, 강세아."
+     }
+    ],
     "p": [
      "마법소녀 아이돌 그룹은 현역 마법소녀 네 명이 작전과 무대를 동시에 뛰는, 하란 아카데미 출신의 아이돌 그룹이에요. 마법소녀가 노래까지 하는 그룹은 아직 이 팀 하나뿐이라, 팬들 사이에서는 '그 마법소녀 그룹'이라고만 해도 다 통한대요. 데뷔 무대가 끝난 다음 날, 아카데미 매점 앞에는 굿즈를 사려는 줄이 정문까지 늘어섰다죠.",
      "기획은 마법소녀 연예 에이전시의 실세 오필리아 진이 맡았어요. 후원은 기업 연합 굿즈 사업부고요. 공식 굿즈는 굿즈 설계 디렉터 최유진이 책임지죠. 이 셋의 이름이 한 줄에 나란히 적혀 있다는 것만으로도, 이 그룹이 단순한 아이돌이 아니라는 걸 짐작할 수 있을 거예요.",
@@ -316,7 +344,10 @@ window.WORLD = [
   ],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제6장 무대 위의 마법소녀"
+  ]
  },
  {
   "id": "consortium",
@@ -378,7 +409,10 @@ window.WORLD = [
   ],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제7장 거대 기업 연합"
+  ]
  },
  {
   "id": "mercenary",
@@ -412,6 +446,13 @@ window.WORLD = [
       ]
      ]
     }
+   },
+   {
+    "chars": [
+     "han-taegeon",
+     "baek-nari",
+     "jin-seoyun"
+    ]
    }
   ],
   "people": [
@@ -421,9 +462,18 @@ window.WORLD = [
   ],
   "places": [],
   "internal": [],
-  "secret": []
+  "secret": [],
+  "chapters": [
+   "제8장 용병"
+  ]
  }
 ];
+
+// 설정집의 책 제목과 머리말(세계관 목록 머리에 보인다).
+window.BOOK = {
+ "title": "하란 — 마법소녀 세계관 설정집",
+ "preface": "인천 서해 갯벌 위에 첫 게이트가 열린 지 12년. 이 책은 그 세계를 처음 만나는 독자를 위한 안내서예요. 제1장에서 세계의 규칙과 역사를, 제2장부터는 그 안에서 살아가는 인물들을 소개합니다. 인물마다 한눈에 보는 프로필 뒤에 그 인물의 이야기가 이어집니다."
+};
 
 // 칠좌 일람. 고유능력과 왕의 패시브 이름은 인물 기록에서 읽어 온다.
 window.SEATS = [

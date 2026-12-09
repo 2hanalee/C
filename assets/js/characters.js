@@ -1,6 +1,7 @@
 // 인물 49인 데이터. 이 파일이 사이트의 인물 정본이다.
 // 원문은 docs/source/reader-settings.md(독자용 설정집)이고, docs/source/reader-canon.json 을 거쳐 tools/qa/build-canon.js 가 만든다. 손으로 고치지 않는다.
 // 문장은 설정집 그대로다. 칸: role 소속·역할, tags 능력 계열, ability 고유능력(name, text), passive 왕의 패시브(칠좌),
+//   chapter 수록 장 제목, epithet 표제 꼬리, listRole 장 머리 명단 표의 소속·역할(프로필과 다를 때만),
 //   looks 외형, speech 말투, summary 본문 첫 문단, story 나머지 문단(설정집 순서, 문단 안의 줄바꿈은 \n), quote 대표 대사.
 // 관계 장과 인물별 관계 칸은 싣지 않는다.
 // color 는 인물 고유색, image 는 평상시 표정 그림 경로, emotes 는 표정 그림, imageFocus 는 목록 카드의 사진 맞춤값이다.
@@ -15,6 +16,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 2,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "탄막",
    "방어·결계",
@@ -52,6 +54,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 18,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "육체 강화·근접전",
    "기동·공간 이동"
@@ -80,6 +83,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 63,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "탄막",
    "특수·개념"
@@ -109,6 +113,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": null,
   "badge": "교관",
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "방어·결계",
    "지원·회복",
@@ -139,6 +144,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": null,
   "badge": "연구",
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "특수·개념",
    "약화·정신 간섭"
@@ -168,6 +174,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 41,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "원소·환경 조작",
    "육체 강화·근접전",
@@ -197,6 +204,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 77,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "지원·회복",
    "방어·결계",
@@ -226,6 +234,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 84,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "육체 강화·근접전",
    "기동·공간 이동",
@@ -257,6 +266,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 29,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "육체 강화·근접전",
    "특수·개념",
@@ -286,6 +296,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 6,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "외부에서 온 힘(기생체·인공 장치·계약)",
    "육체 강화·근접전",
@@ -316,6 +327,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 1,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "육체 강화·근접전",
    "방어·결계",
@@ -346,6 +358,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 12,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "방어·결계",
    "지원·회복",
@@ -375,6 +388,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": null,
   "badge": "성검",
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "육체 강화·근접전",
    "탄막",
@@ -405,6 +419,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 52,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "육체 강화·근접전",
    "지원·회복",
@@ -434,6 +449,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 31,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "탄막",
    "약화·정신 간섭",
@@ -463,6 +479,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 46,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "원소·환경 조작",
    "약화·정신 간섭",
@@ -492,6 +509,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 0,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "특수·개념",
    "약화·정신 간섭",
@@ -521,6 +539,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 57,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "특수·개념",
    "약화·정신 간섭",
@@ -550,6 +569,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 35,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "외부에서 온 힘(기생체·인공 장치·계약)",
    "육체 강화·근접전",
@@ -581,6 +601,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 72,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "기동·공간 이동",
    "약화·정신 간섭",
@@ -611,6 +632,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 99,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "기동·공간 이동",
    "육체 강화·근접전",
@@ -640,6 +662,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 9,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "육체 강화·근접전",
    "기동·공간 이동",
@@ -670,6 +693,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": 43,
   "badge": null,
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "육체 강화·근접전",
    "기동·공간 이동",
@@ -700,6 +724,8 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": null,
   "badge": "사망",
+  "chapter": "제2장 하란 아카데미",
+  "listRole": "과거 랭킹 5위(공석)",
   "tags": [],
   "summary": "아델리아는 하란 아카데미의 과거 랭킹 5위, 기사도를 신조로 삼았던 마법소녀예요. 지금의 랭킹표에서 5위 자리는 비어 있죠. 3위는 '삭제', 10위는 '실종', 그리고 5위는 '사망'. 아카데미의 세 공석 가운데 공식 기록에 주인의 이름이 남은 자리는 5위 하나뿐이에요. 아카데미가 발표한 내용은 '제6좌 라그바르와 교전 중 전사'라는 한 줄이었죠. 하지만 진실은 그 한 줄보다 훨씬 길답니다.",
   "story": [
@@ -720,6 +746,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": null,
   "badge": "학장",
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "고유 마법 없음"
   ],
@@ -748,6 +775,7 @@ window.CHARACTERS = [
   "faction": "academy",
   "rank": null,
   "badge": "교관",
+  "chapter": "제2장 하란 아카데미",
   "tags": [
    "지원·회복",
    "특수·개념"
@@ -777,6 +805,7 @@ window.CHARACTERS = [
   "faction": "villain",
   "rank": null,
   "badge": "말소",
+  "chapter": "제3장 아카데미의 그림자",
   "tags": [
    "약화·정신 간섭",
    "특수·개념"
@@ -807,6 +836,7 @@ window.CHARACTERS = [
   "faction": "villain",
   "rank": null,
   "badge": "전술",
+  "chapter": "제3장 아카데미의 그림자",
   "tags": [],
   "summary": "류서경은 하란 아카데미의 전술 교관이자, 12년 전 1차 침략 때 자신의 결정으로 가족을 잃은 사람이에요. 학생들 사이에서 류서경의 전술 수업은 아카데미에서 가장 조용한 수업으로 통해요. 칠판에는 늘 같은 종류의 문제가 적혀 있거든요. 대피 경로 둘, 남은 시간 하나, 그리고 둘 중 하나는 반드시 늦어진다는 조건. 정답을 고른 학생에게도, 틀린 학생에게도 류서경은 같은 질문을 돌려준대요. 늦어진 쪽에 누가 있었는지 생각해 봤느냐고요. 그 질문이 어디서 나왔는지는, 1차 침략 때의 사건 하나를 알면 짐작할 수 있어요.",
   "story": [
@@ -827,6 +857,7 @@ window.CHARACTERS = [
   "faction": "villain",
   "rank": null,
   "badge": "감독",
+  "chapter": "제3장 아카데미의 그림자",
   "tags": [
    "약화·정신 간섭",
    "특수·개념"
@@ -857,6 +888,7 @@ window.CHARACTERS = [
   "faction": "villain",
   "rank": null,
   "badge": "외부",
+  "chapter": "제3장 아카데미의 그림자",
   "tags": [
    "약화·정신 간섭",
    "특수·개념"
@@ -886,6 +918,8 @@ window.CHARACTERS = [
   "faction": "throne",
   "rank": null,
   "badge": "왕",
+  "chapter": "제4장 칠왕정",
+  "epithet": "이계의 왕, 역천의 군주",
   "tags": [
    "특수·개념",
    "약화·정신 간섭",
@@ -916,6 +950,7 @@ window.CHARACTERS = [
   "faction": "throne",
   "rank": null,
   "badge": "1좌",
+  "chapter": "제4장 칠왕정",
   "tags": [],
   "summary": "아르벨은 칠왕정의 제1좌, '교만'의 자리에 앉은 존재예요. 순백의 긴 머리, 금빛 눈, 등 뒤에서 천천히 도는 여섯 장의 가느다란 광륜. 흰 예복과 검은 갑주가 정확히 좌우 대칭을 이루는데, 단추 하나 어긋난 적이 없대요. 아르벨에게 비대칭은 실수가 아니라 죄거든요.",
   "story": [
@@ -946,6 +981,7 @@ window.CHARACTERS = [
   "faction": "throne",
   "rank": null,
   "badge": "2좌",
+  "chapter": "제4장 칠왕정",
   "tags": [],
   "summary": "메르칸은 칠왕정의 제2좌, '탐욕'의 자리에 앉은 상인이랍니다. 검푸른 머리에 동전을 겹쳐 놓은 듯한 금빛 눈동자, 검은 연미복과 철렁거리는 사슬 장식. 열 손가락마다 서로 다른 인장 반지를 끼고 있지요. 메르칸은 누구를 만나든 '고객'이라고 부릅니다. 위협을 할 때조차 할인 행사를 안내하듯 상냥하게 말하지요.",
   "story": [
@@ -976,6 +1012,7 @@ window.CHARACTERS = [
   "faction": "throne",
   "rank": null,
   "badge": "3좌",
+  "chapter": "제4장 칠왕정",
   "tags": [],
   "summary": "시트리엘은 칠왕정의 제3좌, '색욕'의 자리에 앉은 이계의 배우예요. 장밋빛 웨이브 머리, 자주색 눈, 나비와 리본이 잔뜩 달린 검은 무대 의상. 입꼬리는 언제나 올라가 있고, 몸짓은 늘 반 박자 과장돼 있죠. 그리고 이상한 점이 하나 있어요. 보는 사람마다 시트리엘의 얼굴이 조금씩 다르게 보인대요. 각자 마음에 드는 쪽으로, 아주 미세하게요.",
   "story": [
@@ -1006,6 +1043,7 @@ window.CHARACTERS = [
   "faction": "throne",
   "rank": null,
   "badge": "4좌",
+  "chapter": "제4장 칠왕정",
   "tags": [],
   "summary": "네이사는 칠왕정의 제4좌, '질투'의 자리에 앉은 존재예요. 그리고 지금, 그녀의 얼굴은 그녀의 것이 아니랍니다. 원래 네이사는 은색과 검은색이 반반 섞인 긴 머리에 양쪽 색이 다른 눈, 비대칭 장식이 달린 거울 갑주를 입은 모습이었대요. 그런데 요즘 전장에 나타나는 네이사는 은백색 머리에 붉은 눈을 하고 있어요. 하란 아카데미의 과거 랭킹 5위, 아델리아의 얼굴이죠. 갑주만 그대로 네이사의 거울 갑주고요.",
   "story": [
@@ -1036,6 +1074,7 @@ window.CHARACTERS = [
   "faction": "throne",
   "rank": null,
   "badge": "5좌",
+  "chapter": "제4장 칠왕정",
   "tags": [],
   "summary": "오르감은 칠왕정의 제5좌, '폭식'의 자리에 앉은 커다란 아이랍니다. 거대한 검은 망토를 두르고, 둥근 금빛 눈을 여러 개 굴리지요. 목과 손목에는 입처럼 벌어진 균열이 있습니다. 사람 모습으로 나타날 때는 온화한 얼굴의 거구가 되는데, 발밑 그림자만은 혼자 꿈틀꿈틀 엉뚱하게 움직인답니다. 오르감의 말은 느리고, 어린아이처럼 천진하지요. 그리고 무엇을 보든 꼭 같은 질문을 하지요. \"이건 무슨 맛이야?\"",
   "story": [
@@ -1066,6 +1105,7 @@ window.CHARACTERS = [
   "faction": "throne",
   "rank": null,
   "badge": "6좌",
+  "chapter": "제4장 칠왕정",
   "tags": [],
   "summary": "라그바르는 칠왕정의 제6좌, '분노'의 자리에 앉은 전사이자 칠좌 가운데 순수한 전투력이 가장 강한 존재예요. 불꽃처럼 갈라진 붉은 머리, 검은자에 가까운 주홍색 눈, 전쟁터에서 막 뜯어낸 듯한 갑옷. 몸에 난 상처를 숨기기는커녕 훈장처럼 두르고 다니죠. 말은 짧고 거칠어요. 설명할 시간에 한 방이라도 더 치는 쪽을 좋아하거든요.",
   "story": [
@@ -1097,6 +1137,7 @@ window.CHARACTERS = [
   "faction": "throne",
   "rank": null,
   "badge": "7좌",
+  "chapter": "제4장 칠왕정",
   "tags": [],
   "summary": "네무리는 칠왕정의 제7좌, '나태'의 자리에 앉은 졸린 아이랍니다. 잿빛 보라색 긴 머리, 늘 반쯤 감긴 연보라색 눈, 커다란 후드에 담요 같은 망토. 한 손에는 작은 베개를, 다른 손에는 수면 안대를 꼭 쥐고 다니지요. 말은 느리고, 문장은 자꾸 중간에서 끊기지요. \"음… 그거… 나중에.\" 이게 네무리의 대답 대부분입니다.",
   "story": [
@@ -1128,6 +1169,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "경계",
+  "chapter": "제5장 경계인",
   "tags": [
    "탄막",
    "기동·공간 이동",
@@ -1158,6 +1200,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "경계",
+  "chapter": "제5장 경계인",
   "tags": [
    "약화·정신 간섭",
    "특수·개념"
@@ -1187,6 +1230,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "연예",
+  "chapter": "제6장 무대 위의 마법소녀",
   "tags": [
    "지원·회복",
    "탄막"
@@ -1217,6 +1261,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "기업",
+  "chapter": "제7장 거대 기업 연합",
   "tags": [
    "고유 마법 없음"
   ],
@@ -1244,6 +1289,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "기업",
+  "chapter": "제7장 거대 기업 연합",
   "tags": [
    "고유 마법 없음",
    "특수·개념"
@@ -1273,6 +1319,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "기업",
+  "chapter": "제7장 거대 기업 연합",
   "tags": [
    "외부에서 온 힘(기생체·인공 장치·계약)",
    "육체 강화·근접전",
@@ -1304,6 +1351,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "기업",
+  "chapter": "제7장 거대 기업 연합",
   "tags": [
    "특수·개념",
    "약화·정신 간섭"
@@ -1333,6 +1381,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "기업",
+  "chapter": "제7장 거대 기업 연합",
   "tags": [
    "고유 마법 없음"
   ],
@@ -1361,6 +1410,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "용병",
+  "chapter": "제8장 용병",
   "tags": [
    "육체 강화·근접전",
    "기동·공간 이동",
@@ -1392,6 +1442,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "용병",
+  "chapter": "제8장 용병",
   "tags": [
    "탄막",
    "지원·회복",
@@ -1422,6 +1473,7 @@ window.CHARACTERS = [
   "faction": "border",
   "rank": null,
   "badge": "용병",
+  "chapter": "제8장 용병",
   "tags": [
    "탄막",
    "특수·개념",

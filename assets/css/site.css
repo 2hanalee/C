@@ -1314,3 +1314,14 @@ button.kw.term:hover { text-decoration-style: solid; }
 .doc .doc-item strong { font-weight: 700; margin-right: 0.15em; }
 .doc .doc-steps { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.45rem; }
 .sc-story p + p { margin-top: 0.7rem; }
+
+/* 설정집 머리말, 문서 머리의 수록 장, 문서 안에 펼친 인물 기록 */
+.page-head .book-note { font-size: 0.95rem; max-width: 40rem; line-height: 1.7; }
+.page-head .book-note b { color: var(--brass); font-weight: 500; letter-spacing: 0.04em; }
+.doc-head .doc-chapter { color: var(--brass); font-size: 0.875rem; letter-spacing: 0.04em; font-family: var(--f-mono); }
+.sc-main .id .epithet { font-size: 0.95rem; opacity: 0.8; }
+.doc .doc-char { padding-top: 1.2rem; border-top: 1px solid var(--boundary, currentColor); }
+.doc .doc-char .form { color: inherit; }
+.doc .doc-char .said { margin: 0.4rem 0; }
+.doc .doc-char-go { font-size: 0.95rem; }
+.doc .doc-char-go a { display: inline-flex; align-items: center; gap: 0.35rem; }

@@ -40,7 +40,12 @@ var QUOTE_IDS = ["jeong-haeun", "kang-doyun", "choi-seoran", "oh-yunseo"];
 /* ───── 읽기 ───── */
 var book = JSON.parse(fs.readFileSync(SRC, "utf8"));
 var chars = [];
-book.chapters.forEach(function (ch) { ch.characters.forEach(function (c) { chars.push(c); }); });
+var chTable = {}; // 장의 명단 표에서 읽은 소속·역할 칸(이름 → 칸)
+book.chapters.forEach(function (ch) {
+  ch.characters.forEach(function (c) { c.chapterTitle = ch.title; chars.push(c); });
+  var rows = (ch.table ? ch.table.rows : []).concat([].concat.apply([], ch.sections.map(function (s) { return s.table ? s.table.rows : []; })));
+  rows.forEach(function (r) { chTable[r[0]] = r[2]; });
+});
 
 var rosterBy = {};
 ROSTER.forEach(function (r) { rosterBy[r[0]] = r; });
@@ -70,6 +75,11 @@ var people = chars.map(function (c, i) {
     if (m) rank = +m;
   }
   out.rank = rank;
+  out.chapter = c.chapterTitle; // 수록 장 (설정집의 장 제목)
+  // 표제 꼬리(「이름 · 꼬리」의 꼬리)가 활동명도 소속·역할도 아니면 그대로 싣는다
+  if (c.title && c.title !== c.alias && role.indexOf(c.title) < 0) out.epithet = c.title;
+  // 장 머리 명단 표의 소속·역할 칸이 인물 프로필의 소속·역할과 다르면 그대로 싣는다
+  if (chTable[c.name] && chTable[c.name] !== role) out.listRole = chTable[c.name];
   if (rank == null && !out.badge) throw new Error(c.name + ": 순위도 꼬리표도 없음");
   var tags = prof(c, "능력 계열");
   out.tags = tags ? tags.split(/,\s*/) : [];
@@ -98,6 +108,7 @@ var head = [
   "// 인물 " + people.length + "인 데이터. 이 파일이 사이트의 인물 정본이다.",
   "// 원문은 docs/source/reader-settings.md(독자용 설정집)이고, docs/source/reader-canon.json 을 거쳐 tools/qa/build-canon.js 가 만든다. 손으로 고치지 않는다.",
   "// 문장은 설정집 그대로다. 칸: role 소속·역할, tags 능력 계열, ability 고유능력(name, text), passive 왕의 패시브(칠좌),",
+  "//   chapter 수록 장 제목, epithet 표제 꼬리, listRole 장 머리 명단 표의 소속·역할(프로필과 다를 때만),",
   "//   looks 외형, speech 말투, summary 본문 첫 문단, story 나머지 문단(설정집 순서, 문단 안의 줄바꿈은 \\n), quote 대표 대사.",
   "// 관계 장과 인물별 관계 칸은 싣지 않는다.",
   "// color 는 인물 고유색, image 는 평상시 표정 그림 경로, emotes 는 표정 그림, imageFocus 는 목록 카드의 사진 맞춤값이다.",

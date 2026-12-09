@@ -65,9 +65,8 @@ window.SITE = { chat: [ { name: "플랫폼 이름", url: "https://..." } ] };
 - `assets/js/characters.js` 는 손으로 고치지 않습니다. `tools/qa/build-canon.js` 가 정리본에서 만듭니다. 개요, 분류, 순위, 가릴 문장(HIDDEN), 한계로 옮길 능력 문장(LIMIT), 싣는 비고(NOTE)는 그 파일의 표에 있습니다.
 - 정리본을 고쳤거나 표를 고쳤으면 `node tools/qa/build-canon.js` 를 다시 돌립니다.
 - 정리본의 문장은 고치지 않고, 코드 표기(MG01 등)와 말투·능력계열 기호만 뺍니다.
-- 가린 문장은 먹칠로 보이고, 같은 기록(가려진 기록)과 함께 열립니다. `node tools/qa/qa-canon.js` 가 정리본과 사이트 문장이 어긋나는 곳을 알려 줍니다.
+- 가린 문장은 먹칠로 보이고, 같은 기록(가려진 기록)과 함께 열립니다. `node tools/qa/check-v5.js` 가 설정집과 사이트 문장이 어긋나거나 빠진 곳을 알려 줍니다.
 - 세계관 문서(`world.js`), 연표와 장소(`timeline.js`), 입장 대사(`quotes.js`)는 정리본 문장을 옮겨 손으로 관리합니다.
-- `node tools/qa/scan-removed.js` 는 정리본에 없어서 지운 설정(칠월의 밤, 안개고개 등)과 기호가 남았는지 훑습니다.
 
 
 ## 지도

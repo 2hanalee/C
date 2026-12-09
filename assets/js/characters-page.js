@@ -232,11 +232,13 @@
           "</div>" +
           '<div class="sc-main">' +
             '<div class="id"><span class="rk' + (c.rank == null ? " label" : "") + '" aria-label="' + esc(rankPill(c)) + '">' + esc(c.rank == null ? rankPill(c) : rankText(c)) + "</span>" +
-              "<div><h1>" + esc(c.name) + "</h1>" + (c.alias ? "<p>" + esc(c.alias) + "</p>" : "") + "</div></div>" +
+              "<div><h1>" + esc(c.name) + "</h1>" + (c.alias ? "<p>" + esc(c.alias) + "</p>" : "") + (c.epithet ? '<p class="epithet">' + esc(c.epithet) + "</p>" : "") + "</div></div>" +
             (c.quote ? '<blockquote class="said"><p>' + esc(c.quote) + "</p></blockquote>" : "") +
             '<dl class="form">' +
               "<dt>분류</dt><dd>" + esc(factionName(c.faction)) + "</dd>" +
-              "<dt>소속·역할</dt><dd>" + esc(plain(c.role)) + "</dd>" +
+              (c.chapter ? "<dt>수록</dt><dd>" + esc(c.chapter) + "</dd>" : "") +
+              "<dt>소속·역할</dt><dd>" + esc(c.role) + "</dd>" +
+              (c.listRole ? "<dt>명단 표기</dt><dd>" + esc(c.listRole) + "</dd>" : "") +
               (c.tags.length ? "<dt>능력 계열</dt><dd>" + esc(c.tags.join(", ")) + "</dd>" : "") +
             "</dl>" +
             '<section class="sc-sec"><h2>개요</h2>' + para(c.summary) + "</section>" +

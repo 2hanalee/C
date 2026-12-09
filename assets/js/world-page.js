@@ -5,6 +5,7 @@
   var DOCS = window.WORLD || [];
   var SEATS = window.SEATS || [];
   var PLACES = window.PLACES || [];
+  var BOOK = window.BOOK || {};
   var app = document.getElementById("app");
   var rail = document.getElementById("rail-docs");
   if (!app) return;
@@ -28,7 +29,8 @@
     document.title = "세계관 · 블랙아웃";
     app.innerHTML =
       '<header class="page-head" data-ghost="ARCHIVE"><p class="kicker">하란 아카데미 문서철</p><h1 class="lit">세계관</h1>' +
-        "<p>하란 아카데미와 이계에 관한 문서 " + DOCS.length + "건입니다. 누르면 본문이 열립니다.</p></header>" +
+        "<p>하란 아카데미와 이계에 관한 문서 " + DOCS.length + "건입니다. 누르면 본문이 열립니다.</p>" +
+        (BOOK.title ? '<p class="book-note"><b class="mono">' + esc(BOOK.title) + "</b><br>" + esc(BOOK.preface || "") + "</p>" : "") + "</header>" +
       '<ol class="folders">' + DOCS.map(function (d) {
         var n = hiddenCount(d);
         return '<li><span class="tab" aria-hidden="true">문서 ' + d.no + "</span>" +
@@ -53,6 +55,21 @@
     }).join("") + "</ol>";
   };
 
+  // 문서 안에 펼치는 인물 기록: 프로필 칸, 이야기, 대표 대사를 인물 기록 그대로 보인다
+  var charsHtml = function (ids) {
+    var p = function (t) { return "<p>" + mark(esc(t)).replace(/\n/g, "<br>") + "</p>"; };
+    return ids.map(function (id) {
+      var c = B.charById[id]; if (!c) return "";
+      var dl = [["소속·역할", c.role], c.tags && c.tags.length ? ["능력 계열", c.tags.join(", ")] : null, c.looks ? ["외형", c.looks] : null, c.speech ? ["말투", c.speech] : null].filter(Boolean);
+      return '<section class="doc-char"><h2>' + esc(c.name) + (c.alias ? " · " + esc(c.alias) : "") + "</h2>" +
+        '<dl class="form">' + (c.ability ? "<dt>고유능력</dt><dd>" + esc("「" + c.ability.name + "」 — " + c.ability.text) + "</dd>" : "") +
+          dl.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>" +
+        p(c.summary) + (c.story || []).map(p).join("") +
+        (c.quote ? '<blockquote class="said"><p>' + esc(c.quote) + "</p></blockquote>" : "") +
+        '<p class="doc-char-go"><a href="characters.html#' + c.id + '">' + esc(c.name) + " 인사기록카드 보기" + ARROW + "</a></p></section>";
+    }).join("");
+  };
+
   var renderDoc = function (d) {
     document.title = d.title + " · 블랙아웃";
     if (!B.seen.has("w", d.id)) justRead = d.id;
@@ -62,6 +79,7 @@
     var next = DOCS[(i + 1) % DOCS.length];
     var body = d.body.map(function (b) {
       if (b.seats) return seatsHtml();
+      if (b.chars) return charsHtml(b.chars);
       // 구획은 문단(p)과 표(table: { head, rows, note })를 함께 담을 수 있다
       var table = b.table ? '<div class="doc-table-wrap" tabindex="0" role="region" aria-label="' + esc(b.h) + ' 표"><table class="doc-table"><thead><tr>' + b.table.head.map(function (h) { return '<th scope="col">' + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
         b.table.rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + mark(esc(c)) + "</td>" : '<th scope="row">' + esc(c) + "</th>"; }).join("") + "</tr>"; }).join("") +
@@ -87,7 +105,7 @@
       '<article class="sheetcard docsheet">' +
         '<header class="sc-head"><span>하란 아카데미 문서</span><span class="mono">문서 ' + d.no + "</span></header>" +
         '<div class="doc">' +
-          '<header class="doc-head' + (MARKS[d.id] ? " marked" : "") + '"><h1>' + esc(d.title) + "</h1><p>" + esc(d.lead) + "</p>" +
+          '<header class="doc-head' + (MARKS[d.id] ? " marked" : "") + '">' + ((d.chapters || []).filter(function (t) { return t !== d.lead; }).length ? '<p class="doc-chapter mono">' + d.chapters.filter(function (t) { return t !== d.lead; }).map(esc).join(" · ") + "</p>" : "") + "<h1>" + esc(d.title) + "</h1><p>" + esc(d.lead) + "</p>" +
             (MARKS[d.id] ? '<span class="mark"><img src="assets/img/emblems/' + MARKS[d.id] + '.webp" alt=""></span>' : "") + "</header>" +
           (d.image ? '<img class="scene" src="' + esc(d.image) + '" alt="' + esc(d.title) + '">' : "") +
           body +

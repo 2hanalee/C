@@ -123,7 +123,9 @@ doc("border", "경계인", [{ h: "경계인", table: tableOf(ch5.table) }], ["ra
 
 // 07 마법소녀 아이돌 그룹
 var idol = section(6, "마법소녀 아이돌 그룹");
-doc("idol", "마법소녀 아이돌 그룹", [{ h: "마법소녀 아이돌 그룹", items: bullets(idol), p: paras(idol) }], []);
+// 절 머리의 「- **소속**: …」 목록은 profile 로 들어 있다(문단보다 앞이라서). 문단 뒤의 목록(bullets)과 함께 싣는다.
+var profItems = function (s) { return s.profile.map(function (x) { return { l: unbold(x.key), t: unbold(x.value) }; }); };
+doc("idol", "마법소녀 아이돌 그룹", [{ h: "마법소녀 아이돌 그룹", items: profItems(idol).concat(bullets(idol)), p: paras(idol) }], []);
 
 // 08 기업 연합
 var corp = section(7, "기업 연합이란");
@@ -134,7 +136,16 @@ doc("consortium", "기업 연합", [
 
 // 09 용병
 var ch8 = chapter(8);
-doc("mercenary", "용병", [{ h: "용병", table: tableOf(ch8.table) }], ["han-taegeon", "baek-nari", "jin-seoyun"], "제8장 용병");
+var ch8Id = function (name) { return CH.filter(function (c) { return c.name === name; })[0].id; };
+// 제8장은 명단 표 뒤에 용병 세 명의 프로필과 이야기가 이어진다. 문서 안에서 인물 기록을 그대로 펼쳐 보인다(chars 구획).
+doc("mercenary", "용병", [
+  { h: "용병", table: tableOf(ch8.table) },
+  { chars: ch8.characters.map(function (c) { return chById[ch8Id(c.name)].id; }) },
+], ["han-taegeon", "baek-nari", "jin-seoyun"], "제8장 용병");
+
+// 문서가 담은 설정집의 장 제목(문서 머리에 보인다)
+var DOC_CHAPTERS = { academy: [1], chronicle: [1], fallen: [1], throne: [1, 4], conflict: [1], border: [5], idol: [6], consortium: [7], mercenary: [8] };
+DOCS.forEach(function (d) { d.chapters = (DOC_CHAPTERS[d.id] || []).map(function (n) { return chapter(n).title; }); });
 
 // 용어 설명. 정의는 설정집의 문장 그대로다. [용어, 문서, 문장에 들어 있는 말]
 var itemText = function (doc, label) {
@@ -174,9 +185,12 @@ var js = function (v) { return JSON.stringify(v, null, 1); };
 fs.writeFileSync(path.join(ROOT, "assets", "js", "world.js"), [
   "// 세계관 문서 " + DOCS.length + "건. 이 파일은 tools/qa/build-site.js 가 독자용 설정집(docs/source/reader-settings.md)에서 만든다. 손으로 고치지 않는다.",
   "// 문장은 설정집 그대로다(마크다운 굵은 글씨 표시만 뺐다). 관계를 다루는 장과 절은 싣지 않는다.",
-  "// body 구획: { seats: true } 칠좌 일람, 그 밖에는 { h, p?, items?, table?, after? }.",
+  "// body 구획: { seats: true } 칠좌 일람, 그 밖에는 { h, p?, items?, table?, after? }, { chars: [인물 id] } 는 인물 기록을 문서 안에 펼친다. chapters 는 문서가 담은 장 제목.",
   "//   items 는 { l, t } 목록(l 은 굵은 말머리, 없을 수 있다), table 은 { head, rows }, ordered 가 true 면 번호 목록이다.",
   "window.WORLD = " + js(DOCS) + ";",
+  "",
+  "// 설정집의 책 제목과 머리말(세계관 목록 머리에 보인다).",
+  "window.BOOK = " + js({ title: book.title, preface: book.intro[0].text }) + ";",
   "",
   "// 칠좌 일람. 고유능력과 왕의 패시브 이름은 인물 기록에서 읽어 온다.",
   "window.SEATS = " + js(SEATS) + ";",

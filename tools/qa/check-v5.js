@@ -324,8 +324,19 @@ if (process.argv.indexOf("--no-browser") >= 0) { finish(); return; }
         if (h1 !== c.name) e.push(tag + " 상세가 열리지 않음: " + ids[k] + " (" + h1 + ")");
         var nStory = await page.evaluate(function () { return document.querySelectorAll(".sc-story p").length; });
         if (nStory !== (c.story || []).length) e.push(tag + " " + c.name + " 이야기 문단 수 " + nStory + " ≠ " + (c.story || []).length);
+        // 인물 기록에 프로필 칸이 모두 보인다
+        var sheet = (await page.evaluate(function () { var h = document.querySelector(".sheetcard"); return h ? h.innerText : ""; })).replace(/\s+/g, " ");
+        var shown = function (t) { return sheet.indexOf(String(t).replace(/\s+/g, " ")) >= 0; };
+        [c.role.replace(/\*\*/g, ""), c.summary, c.looks, c.speech, c.epithet, c.listRole, c.chapter, c.ability && c.ability.name, c.ability && c.ability.text, c.passive && c.passive.name, c.passive && c.passive.text, c.quote]
+          .concat(c.story || []).concat(c.tags && c.tags.length ? [c.tags.join(", ")] : []).forEach(function (t) { if (t && !shown(t)) e.push(tag + " " + c.name + " 기록에 안 보이는 칸: " + String(t).slice(0, 30)); });
         await over("상세 " + ids[k]); detailsDone++;
       }
+      // 용병 문서: 명단 표와 용병 세 명의 프로필·이야기가 문서 안에 보인다
+      await page.goto(base + "world.html#mercenary"); await page.waitForTimeout(300);
+      var mtxt = (await page.evaluate(function () { return document.querySelector(".doc").innerText; })).replace(/\s+/g, " ");
+      CH.filter(function (x) { return x.faction === "border" && ["한태건", "백나리", "진서윤"].indexOf(x.name) >= 0; }).forEach(function (x) {
+        [x.role.replace(/\*\*/g, ""), x.summary, x.looks, x.speech, x.ability.text, x.quote].concat(x.story).forEach(function (t) { if (mtxt.indexOf(t.replace(/\s+/g, " ")) < 0) e.push(tag + " 용병 문서에 안 보임: " + x.name + " " + t.slice(0, 24)); });
+      });
       // 목록에서 카드 수와 순위표
       await page.goto(base + "characters.html"); await page.waitForTimeout(250);
       var cards = await page.evaluate(function () { return document.querySelectorAll(".rcards > li").length; });
