@@ -240,14 +240,37 @@ function drawResult(g, nest) {
   pointer(g, nest.cursor);
 }
 
+/** 터지기 직전 */
+function drawFuse(g, nest) {
+  fill(g, '#7a1208');
+  const jolt = still ? 0 : Math.sin(nest.time * 38) * 9 * Math.min(1, nest.time);
+  text(g, `${nest.depth + 1}대째를 켜는 중`, W / 2 + jolt, 150, 56, '#fff', 'center');
+  text(g, nest.time < 1.2 ? '어, 잠깐만요' : '바깥 컴퓨터까지 뜨거워요!', W / 2 - jolt, 285, 78, '#ffd45e', 'center');
+  g.fillStyle = 'rgba(0,0,0,.4)';
+  g.fillRect(162, 390, 700, 40);
+  g.fillStyle = '#ff7a2e';
+  g.fillRect(162, 390, 700 * Math.min(1, nest.time / 2.2), 40);
+}
+
+/** 등 뒤에 있던 컴퓨터 */
+function drawBeyond(g, nest) {
+  fill(g, '#c08a2c');
+  text(g, '밖인 줄 알았죠?', W / 2, 140, 92, '#fff', 'center');
+  text(g, '방금 터진 컴퓨터도 컴퓨터 안에 있었어요', W / 2, 260, 44, '#fff', 'center');
+  button(g, nest.beyondButton, `${nest.depth + 1}대째 켜기`, nest.press?.id === 'beyond', '#fff', '#14181d', 46);
+  pointer(g, nest.cursor);
+}
+
 /** 화면을 다시 그려야 하는지 알려 주는 값. 움직임이 있을 때만 자주 바뀐다. */
 export function nestStamp(nest, now) {
-  if (nest.phase !== 'result' && nest.lively) return `n${nest.version}|${Math.floor(now / 33)}`;
+  if (!['result', 'gone'].includes(nest.phase) && nest.lively) return `n${nest.version}|${Math.floor(now / 33)}`;
   return `n${nest.version}|${Math.floor(now / 250)}`;
 }
 
 export function drawNest(g, nest, now) {
   if (nest.phase === 'result') return drawResult(g, nest);
+  if (nest.phase === 'gone') return drawBeyond(g, nest);
+  if (nest.phase === 'fuse') return drawFuse(g, nest);
   buffer ??= canvas(W, H);
   small ??= canvas(W / 10, H / 10);
   const b = buffer.getContext('2d');

@@ -7,6 +7,7 @@ import { drawScreen } from './screen.js';
 import { buildScene, PAD, MOUSE } from './scene.js';
 import fontUrl from './assets/pretendard.woff2?inline';
 import { Journey } from './journey.js';
+import { Wreck } from './wreck.js';
 import { play, sound } from './sound.js';
 import { music, startMusic } from './music.js';
 
@@ -48,6 +49,7 @@ const VIEWS = {
   all: { dir: V(0, 1.12, 1), fit: [...FRONT, V(-37, 38, -17), V(15, 38, -17), ...TOWER] },
   keys: { dir: V(0, 1.15, 1), fit: [...FRONT, V(-36, 14, -12), V(14, 14, -12)] },
 };
+let around = null; // 터진 뒤 제자리에서 둘러보는 상태 {base, yaw, goal, wreck, front}
 let view = 'all';
 let flight = null;
 
@@ -75,6 +77,7 @@ function fitView({ dir, fit }) {
 }
 
 function placeCamera(name, instant) {
+  if (around) { around.base = fitView(VIEWS.all); placeWreck(); if (!instant) around.goal = home(around.goal); return; }
   view = name;
   const { position, target } = fitView(VIEWS[name]);
   if (instant || reducedMotion) {
@@ -92,6 +95,77 @@ new ResizeObserver(() => {
   camera.updateProjectionMatrix();
   if (view) placeCamera(view, true);
 }).observe(stage);
+
+// ── 터진 뒤 뒤돌아보기 ───────────────────────────────
+// 터지는 순간 카메라를 등 돌리게 하고 그 앞에 잔해를 놓는다. 그래서 진짜 컴퓨터는 처음부터 등 뒤에 있다.
+const FOUND_WITHIN = 0.45;
+/** 가장 가까운 '진짜 컴퓨터를 보는 각도' */
+const home = (yaw) => Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI;
+const sunRest = { from: world.sun.position.clone(), to: world.sun.target.position.clone() };
+
+function placeWreck() {
+  const { x, z } = around.base.position;
+  around.wreck.group.position.set(2 * x, 0, 2 * z);
+  around.wreck.group.rotation.y = Math.PI;
+}
+/** 조명은 하나라서 지금 보는 쪽으로 옮긴다. 옆을 볼 때 바꾸므로 티가 나지 않는다. */
+function lightSide(wreckSide) {
+  if (around) around.front = wreckSide;
+  for (const [v, rest] of [[world.sun.position, sunRest.from], [world.sun.target.position, sunRest.to]]) {
+    v.copy(rest);
+    if (wreckSide) v.set(2 * around.base.position.x - rest.x, rest.y, 2 * around.base.position.z - rest.z);
+  }
+  scene.environmentRotation.y = wreckSide ? Math.PI : 0;
+  renderer.shadowMap.needsUpdate = true;
+}
+function explode() {
+  placeCamera('all', true);
+  const base = fitView(VIEWS.all);
+  around = { base, yaw: Math.PI, goal: Math.PI, since: 0, nextHint: 3.2, wreck: new Wreck(world, base.position) };
+  controls.enabled = false;
+  scene.add(around.wreck.group);
+  placeWreck();
+  lightSide(true);
+  $('flash').hidden = false;
+}
+function leaveWreck() {
+  around.wreck.dispose();
+  around = null;
+  lightSide(false);
+  $('flash').hidden = true;
+  controls.enabled = true;
+  placeCamera('all', true);
+}
+$('flash').onanimationend = () => { $('flash').hidden = true; };
+
+/** 둘러보는 동안 카메라를 돌린다. 아직 움직이는 것이 있으면 true */
+function lookAround(dt, pull) {
+  if (nest.phase !== 'gone') { leaveWreck(); return true; }
+  const a = around;
+  a.since += dt;
+  const goal = a.arrived ? home(a.goal) : a.goal;
+  a.yaw += (goal - a.yaw) * (reducedMotion && a.arrived ? 1 : pull);
+  const off = Math.abs(a.yaw - home(a.yaw));
+  if (!a.arrived && off < FOUND_WITHIN) { a.arrived = true; a.goal = a.yaw; gesture = null; play.done(); }
+  if (a.arrived && off < 0.002) {
+    leaveWreck();
+    return true;
+  }
+  if (a.arrived) $('toast').hidden = true;
+  else if (a.since > a.nextHint) {
+    a.nextHint += 9;
+    toast('컴퓨터가 터져 버렸어요. 화면을 옆으로 끌어서 뒤를 돌아보세요');
+  }
+  if ((off > Math.PI / 2) !== a.front) lightSide(!a.front);
+  const { position, target } = a.base;
+  camera.position.copy(position);
+  camera.lookAt(target);
+  camera.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a.yaw));
+  camera.updateMatrixWorld();
+  const state = a.wreck.update(dt);
+  if (state === 'flying') renderer.shadowMap.needsUpdate = a.front;
+  return Boolean(state);
+}
 
 // ── 포인터 ───────────────────────────────────────────
 const ray = new THREE.Raycaster();
@@ -124,6 +198,12 @@ function lock() {
 }
 
 function onDown(e) {
+  if (around) {
+    if (e.button !== 0 || gesture || around.arrived) return;
+    el.setPointerCapture(e.pointerId);
+    gesture = { kind: 'turn', x: e.clientX };
+    return;
+  }
   const hit = pick(e);
   const kind = hit?.userData.kind;
   controls.enabled = !kind || kind === 'screen';
@@ -152,6 +232,13 @@ function onDown(e) {
 }
 
 el.addEventListener('pointermove', (e) => {
+  if (around) {
+    el.style.cursor = 'grab';
+    if (gesture?.kind !== 'turn') return;
+    around.goal += (e.clientX - gesture.x) * 0.0055;
+    gesture.x = e.clientX;
+    return;
+  }
   if (gesture?.kind === 'mouse-body') return pushMouse(e);
   if (gesture || e.buttons) return;
   hovered = pick(e);
@@ -253,19 +340,23 @@ try {
 try { nest.best = Math.max(1, Math.trunc(Number(localStorage.getItem(RECORD))) || 1); } catch { /* 저장을 막은 브라우저에서는 이번 방문만 기록한다 */ }
 nest.onEvent = (name) => {
   ({ fixed: play.done, off: play.drop }[name] ?? play[name])();
+  if (name === 'fuse') $('toast').hidden = true; // 화면의 경고를 가리지 않게
+  if (name === 'explode') explode();
   if (name === 'boot') {
-    try { localStorage.setItem(FOUND, JSON.stringify([...nest.found])); } catch { /* 위와 같다 */ }
+    if (!nest.practice) try { localStorage.setItem(FOUND, JSON.stringify([...nest.found])); } catch { /* 위와 같다 */ }
     if (nest.newRecord) try { localStorage.setItem(RECORD, nest.best); } catch { /* 위와 같다 */ }
     hint('nest', '흰 ‘컴퓨터 켜기’ 버튼을 누르면 더 깊이 들어가요. 뜨거워지기 전에요!');
   }
   refresh();
 };
+$('practice').onclick = () => { toggleHelp(false); nest.start(true); refresh(); };
 $('nest-exit').onclick = () => { nest.stop(); refresh(); };
 
 function refresh() {
   $('depth').hidden = !nest.active && nest.best < 2;
   $('depth-now').hidden = $('nest-exit').hidden = !nest.active;
-  $('depth-now').textContent = `지금 ${nest.phase === 'result' ? nest.reached : nest.depth}대째`;
+  $('depth-best').hidden = nest.phase === 'gone';
+  $('depth-now').textContent = nest.phase === 'gone' ? '지금 몇 대째?' : `지금 ${nest.phase === 'result' ? nest.reached : nest.depth}대째`;
   $('depth-best').textContent = `컴퓨터 속 컴퓨터 최고 ${nest.best}대째 · 만난 고장 ${nest.found.size}/${FAULT_COUNT}`;
   for (const [name, done] of Object.entries(sim.done)) {
     const li = $(`task-${name}`);
@@ -370,14 +461,15 @@ function frame(now) {
     controls.target.lerp(flight.target, pull(9));
     if (camera.position.distanceTo(flight.position) < 0.05) flight = null;
   }
-  controls.update();
+  const turning = around && lookAround(dt, pull(14));
+  if (!around) controls.update();
   journey.update(now);
 
   shell.target = seeInside || journey.label || now < keepOpenUntil ? 1 : 0;
   const changed = shell.update(pull(9));
 
   const held = heldKeys();
-  let moving = Boolean(journey.label) || changed;
+  let moving = Boolean(journey.label) || changed || turning;
   const ease = (obj, y, k) => {
     const d = y - obj.position.y;
     if (!d) return;
@@ -416,7 +508,9 @@ function frame(now) {
   if (moving || pose !== lastPose) renderer.render(scene, camera);
   lastPose = pose;
 
-  $('lift').hidden = !atEdge || lifted; // 미는 중에도 보여야 다음에 할 일을 안다
+  // 터지기 직전에는 화면 전체가 떨린다
+  stage.style.translate = nest.phase === 'fuse' && !reducedMotion ? `${Math.sin(now / 17) * nest.time * 2.5}px ${Math.cos(now / 23) * nest.time * 2}px` : '';
+  $('lift').hidden = !atEdge || lifted || Boolean(around); // 미는 중에도 보여야 다음에 할 일을 안다
   $('lift').style.pointerEvents = gesture ? 'none' : '';
   if (!$('lift').hidden) pin($('lift'), mouse.position, 50, -84);
   $('tag').hidden = !journey.label;
@@ -434,6 +528,7 @@ requestAnimationFrame(frame);
 window.__probe = {
   sim, music, camera, renderer, mouse, shell, screenCanvas, codes: [...keys.keys()],
   isLocked: () => locked,
+  around: () => around && { yaw: around.yaw, arrived: Boolean(around.arrived) },
   settled: () => !flight,
   rect(name) {
     const mesh = keys.get(name) ?? { body: bodyShell, left: leftButton, power: world.power }[name];

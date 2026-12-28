@@ -151,6 +151,29 @@ const tests = {
     await page.waitForFunction(() => window.__probe);
     assert.match(await page.locator('#depth-best').textContent(), /4대째/);
   },
+  async '33대째를 넘으면 터지고, 화면을 끌어 뒤돌아보면 컴퓨터가 있다'(context) {
+    const page = await open(context);
+    await page.locator('#help-open').click();
+    await page.locator('#practice').click();
+    const nest = (f) => page.evaluate(f);
+    const aimAt = async (r) => { await cursorTo(page, r.x + r.w / 2, r.y + r.h / 2); await press(page, 'left'); };
+    await page.waitForFunction(() => __probe.sim.nest.phase === 'play');
+    await aimAt(await nest(() => __probe.sim.nest.next));
+    await page.waitForFunction(() => __probe.around(), null, { timeout: 9000 });
+    assert.ok(Math.abs((await nest(() => __probe.around())).yaw - Math.PI) < 0.1);
+    await page.waitForTimeout(400);
+    // 끌지 않으면 그대로 잔해만 보인다
+    assert.equal((await nest(() => __probe.around())).arrived, false);
+    await page.mouse.move(1000, 400);
+    await page.mouse.down();
+    await page.mouse.move(450, 400, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForFunction(() => !__probe.around(), null, { timeout: 9000 });
+    assert.equal(await nest(() => __probe.sim.nest.phase), 'gone');
+    await aimAt(await nest(() => __probe.sim.nest.beyondButton));
+    await page.waitForFunction(() => __probe.sim.nest.depth === 34);
+    assert.equal(await nest(() => __probe.sim.nest.best), 1);
+  },
   async '패드 끝에서 들고 옮기는 동안 커서는 움직이지 않는다'(context) {
     const page = await open(context);
     const [x, y] = await center(page, 'body');
