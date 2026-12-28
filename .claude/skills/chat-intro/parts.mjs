@@ -5,15 +5,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const FONTS = {
-  link: 'https://fonts.googleapis.com/css2?family=Dokdo&family=Hahmlet:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap',
-  talk: "'Hahmlet', serif", // 대사. 나레이션과 같은 글꼴을 쓰고, 말인지 이야기인지는 풍선과 상자로 가른다
-  tell: "'Hahmlet', serif", // 나레이션, 한마디, 타이틀
+  link: 'https://fonts.googleapis.com/css2?family=Dokdo&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;600;700&display=swap',
+  talk: "'Noto Serif KR', serif", // 대사. 나레이션과 같은 글꼴을 쓰고, 말인지 이야기인지는 풍선과 상자로 가른다
+  tell: "'Noto Serif KR', serif", // 나레이션, 한마디, 타이틀
   sfx: "'Dokdo', cursive", // 효과음
   note: "'Noto Sans KR', sans-serif", // 빈칸 설명, 대본, 요청표 (작품 글자가 아닌 것)
 };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const lines = (s) => esc(s).split('/').map((t) => t.trim()).join('<br>'); // 대본의 줄바꿈 기호 /
+const dots = (s) => String(s).replace(/…/g, '...'); // 본명조의 …는 가운데 높이에 떠서 마침표 셋으로 바꾼다
+const lines = (s) => esc(dots(s)).split('/').map((t) => t.trim()).join('<br>'); // 대본의 줄바꿈 기호 /
 const css = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== false)
   .map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}: ${v}`).join('; ');
 const across = ({ x, r }) => (x !== undefined ? { left: `${x}px` } : r !== undefined ? { right: `${r}px` } : { left: '0px', right: '0px', marginInline: 'auto' });
@@ -82,22 +83,22 @@ function cloud(a, b, n = 11) { // 속마음 풍선 외곽선
   return `<path d="${d} Z"`;
 }
 // 글자 너비 어림(px). 풍선 비율을 잡는 데만 쓴다. 글을 고치면 풍선은 글에 맞춰 늘어난다.
-const wide = (s, size) => [...s].reduce((sum, c) => sum + (/[가-힣♡]/.test(c) ? 0.89 : c === ' ' ? 0.24 : /[…]/.test(c) ? 0.8 : 0.42), 0) * size;
+const wide = (s, size) => [...s].reduce((sum, c) => sum + (/[가-힣♡]/.test(c) ? 0.89 : c === ' ' ? 0.24 : c === '.' ? 0.26 : 0.42), 0) * size;
 
 // 말풍선. shape: round 보통 / burst 외침 / dark 위압 / faint 흘려듣는 말 / whisper 속삭임 / cloud 속마음 / plate 격식 있는 말(각진 풍선)
 // tail: 'bl' 'br' 'tl' 'tr' (말하는 사람 쪽 모서리). 그림 속 인물이 하는 말에는 꼭 단다. 없으면 떠 있는 풍선.
 // quote: 큰따옴표. 나레이션과 글꼴이 같으므로 기본으로 붙인다.
-export function talk({ text, y, x, r, shape = 'round', tail, size = 40, weight = 600, seed, quote = true }) {
+export function talk({ text, y, x, r, shape = 'round', tail, size = 40, weight = 700, seed, quote = true }) {
   const dark = shape === 'dark', fill = dark ? '#0c0e11' : '#fff', ink = dark ? '#fff' : '#111', edge = dark ? '#fff' : '#111';
-  const said = quote ? `“${text}”` : text, rows = said.split('/').map((t) => t.trim());
-  const tw = Math.max(...rows.map((t) => wide(t, size))) / 2, th = (rows.length * size * 1.22) / 2;
+  const said = dots(quote ? `“${text}”` : text), rows = said.split('/').map((t) => t.trim());
+  const tw = Math.max(...rows.map((t) => wide(t, size))) / 2, th = (rows.length * size * 1.12) / 2;
   const [px, py] = shape === 'burst' ? [tw * 0.42 + size * 1.5, th * 0.5 + size * 1.25] : shape === 'cloud' ? [size * 2.2, size * 1.7]
     : tail ? [size * 1.35, size * 1.05] : [tw * 0.12 + size * 1.3, th * 0.12 + size * 1.05];
   const a = tw + px, b = th + py, own = seed ?? [...text].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 99991, 7) + 1;
   const box = css({
     position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', boxSizing: 'border-box',
     padding: `${Math.round(py)}px ${Math.round(px)}px`, textAlign: 'center', whiteSpace: 'nowrap',
-    fontFamily: FONTS.talk, fontSize: `${size}px`, fontWeight: weight, lineHeight: 1.22, letterSpacing: '-0.03em', color: ink,
+    fontFamily: FONTS.talk, fontSize: `${size}px`, fontWeight: weight, lineHeight: 1.12, letterSpacing: '-0.05em', color: ink,
     ...(shape === 'faint' ? { filter: 'blur(1.6px)', opacity: 0.8 } : {}),
   });
   const line = shape === 'cloud' ? cloud(a, b) : outline(shape, a, b, tail, own);
@@ -109,17 +110,17 @@ export function talk({ text, y, x, r, shape = 'round', tail, size = 40, weight =
 export const tell = ({ text, y, x, r, dark, size = 38 }) => `<div data-kind="tell" style="${css({
   position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', boxSizing: 'border-box', padding: '34px 44px', textAlign: 'center', whiteSpace: 'nowrap',
   background: dark ? '#0c0e11' : '#fff', color: dark ? '#fff' : '#111', border: `2px solid ${dark ? '#fff' : '#111'}`,
-  fontFamily: FONTS.tell, fontWeight: 600, fontSize: `${size}px`, lineHeight: 1.3, letterSpacing: '-0.03em' })}"><div data-text>${lines(text)}</div></div>`;
+  fontFamily: FONTS.tell, fontWeight: 700, fontSize: `${size}px`, lineHeight: 1.16, letterSpacing: '-0.05em' })}"><div data-text>${lines(text)}</div></div>`;
 
 // 이름표
 export const name = ({ of, who, y, x, r }) => `<div data-kind="name" style="${css({
   position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', boxSizing: 'border-box', padding: '22px 36px', background: '#fff', color: '#111',
-  border: '2px solid #111', fontFamily: FONTS.tell, textAlign: 'center', whiteSpace: 'nowrap' })}"><div data-text style="font-size: 30px; line-height: 1.4">${esc(of)}</div><div data-text style="font-size: 44px; font-weight: 700; line-height: 1.35">${esc(who)}</div></div>`;
+  border: '2px solid #111', fontFamily: FONTS.tell, textAlign: 'center', whiteSpace: 'nowrap' })}"><div data-text style="font-size: 30px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.4">${esc(of)}</div><div data-text style="font-size: 44px; font-weight: 700; line-height: 1.35">${esc(who)}</div></div>`;
 
 // 큰 한마디 (작품 전체 3번까지)
 export const big = ({ text, y, x, r, size = 76, color = '#111' }) => `<div data-kind="big" style="${css({
   position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', textAlign: 'center', whiteSpace: 'nowrap', color,
-  fontFamily: FONTS.tell, fontWeight: 700, fontSize: `${size}px`, lineHeight: 1.45 })}"><div data-text>${lines(text)}</div></div>`;
+  fontFamily: FONTS.tell, fontWeight: 700, fontSize: `${size}px`, lineHeight: 1.3, letterSpacing: '-0.05em' })}"><div data-text>${lines(text)}</div></div>`;
 
 // 효과음. turn: 소리가 나아가는 방향으로 기울이는 각도
 export const sfx = ({ text, y, x, r, size = 130, turn = -8, color = '#111', rim = '#fff' }) => `<div data-kind="sfx" style="${css({
@@ -132,7 +133,7 @@ export const prop = ({ html, y, x, r, w, h, turn = 0 }) => `<div data-kind="prop
 
 // 타이틀. logo: 로고 그림을 받을 칸의 높이(px). 주면 글자 제목 대신 빈칸이 생긴다.
 export const title = ({ text, sub, y, logo, color = '#111', size = 104 }) => `<div data-kind="title" style="${css({
-  position: 'absolute', left: '0px', width: '1000px', top: `${y}px`, textAlign: 'center', color, fontFamily: FONTS.tell })}">${logo ? `<div data-picture-slot="contain" style="width: 800px; height: ${logo}px; margin: 0 auto; border: 2px dashed ${color}; box-sizing: border-box; font-size: 30px">로고</div>` : `<h1 data-text style="margin: 0; font-size: ${size}px; font-weight: 700; line-height: 1.3">${lines(text)}</h1>`}${sub ? `<div data-text style="margin-top: 28px; font-size: 34px; line-height: 1.5">${lines(sub)}</div>` : ''}</div>`;
+  position: 'absolute', left: '0px', width: '1000px', top: `${y}px`, textAlign: 'center', color, fontFamily: FONTS.tell, letterSpacing: '-0.05em' })}">${logo ? `<div data-picture-slot="contain" style="width: 800px; height: ${logo}px; margin: 0 auto; border: 2px dashed ${color}; box-sizing: border-box; font-size: 30px">로고</div>` : `<h1 data-text style="margin: 0; font-size: ${size}px; font-weight: 700; line-height: 1.3">${lines(text)}</h1>`}${sub ? `<div data-text style="margin-top: 28px; font-size: 34px; line-height: 1.5">${lines(sub)}</div>` : ''}</div>`;
 
 // 한 장. sky: [[y, 색], ...] 배경색이 바뀌는 지점
 export function page({ name: label, sky, parts, w = 1000, h = 8000 }) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 웹툰 장 검사.  node check.mjs <project 폴더> [--type 독백형|대화형|장면형|안내형, 장마다 다르면 쉼표로] [--shots <폴더>]
+// 웹툰 장 검사.  node check.mjs <project 폴더> [--type 독백형|대화형|장면형|안내형|펼침형, 장마다 다르면 쉼표로] [--shots <폴더>]
 // 오류가 있으면 종료 코드 1. 경고는 알려주기만 한다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const [dir, ...rest] = process.argv.slice(2);
 const opt = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
 if (!dir) { console.error('project 폴더를 지정하세요.'); process.exit(2); }
-const TYPES = { 독백형: { cuts: [3, 5], blank: [45, 55] }, 대화형: { cuts: [5, 7], blank: [35, 40] }, 장면형: { cuts: [7, 9], blank: [12, 25] }, 안내형: { cuts: [5, 7], blank: [20, 35] } };
+const TYPES = { 독백형: { cuts: [3, 5], blank: [45, 55] }, 대화형: { cuts: [5, 7], blank: [35, 40] }, 장면형: { cuts: [7, 9], blank: [12, 25] }, 안내형: { cuts: [5, 7], blank: [20, 35] }, 펼침형: { cuts: [3, 5], blank: [35, 55] } };
 const type = opt('--type'), shots = opt('--shots');
 const types = type?.split(',') ?? [];
 if (types.some((t) => !TYPES[t])) { console.error(`유형은 ${Object.keys(TYPES).join(', ')} 중 하나입니다.`); process.exit(2); }

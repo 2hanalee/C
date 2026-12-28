@@ -1,5 +1,7 @@
 # Planning prompt: AI character chat intro-webtoon tool
 
+> Historical record. This prompt produced the first plan on 2026-12-28. Several decisions changed afterwards (show and tell all, page count, spacing, typeface). Current rules live in `docs/plan.md` and `.claude/skills/chat-intro/`; the reasons for each change are in `docs/worklog.md`.
+
 Paste everything below the line into a fresh Claude Code session opened on this repository. Edit `<project_settings>` first; every other section can stay as it is.
 
 ---
