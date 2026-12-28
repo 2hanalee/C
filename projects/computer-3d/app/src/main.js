@@ -275,9 +275,10 @@ function pushMouse(e) {
   const limZ = (PAD.d - MOUSE.d) / 2;
   const x = THREE.MathUtils.clamp(p.x + gesture.dx, PAD.x - limX, PAD.x + limX);
   const z = THREE.MathUtils.clamp(p.z + gesture.dz, PAD.z - limZ, PAD.z + limZ);
-  if (!lifted) sim.moveCursor((x - mouse.position.x) * GAIN, (z - mouse.position.z) * GAIN);
+  const [dx, dz] = [x - mouse.position.x, z - mouse.position.z];
   mouse.position.x = x;
   mouse.position.z = z;
+  if (!lifted) sim.moveCursor(dx * GAIN, dz * GAIN);
   const edge = Math.abs(x - PAD.x) >= limX - 0.01 || Math.abs(z - PAD.z) >= limZ - 0.01;
   if (edge && !atEdge && !lifted) {
     play.bump();
@@ -341,6 +342,7 @@ try { nest.best = Math.max(1, Math.trunc(Number(localStorage.getItem(RECORD))) |
 nest.onEvent = (name) => {
   ({ fixed: play.done, off: play.drop }[name] ?? play[name])();
   if (name === 'fuse') $('toast').hidden = true; // 화면의 경고를 가리지 않게
+  if (name === 'dead' && gesture?.kind === 'mouse-body') gesture = null; // 밀던 손을 놓게 해서 살아나자마자 또 죽지 않게 한다
   if (name === 'explode') explode();
   if (name === 'boot') {
     if (!nest.practice) try { localStorage.setItem(FOUND, JSON.stringify([...nest.found])); } catch { /* 위와 같다 */ }
@@ -521,7 +523,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 refresh();
-toast('3D 키보드의 키를 진짜 마우스로 눌러 보세요' + (innerWidth < 1100 ? '. 창을 넓히면 키가 커져요' : ''));
+const onPhone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600;
+$('phone').hidden = !onPhone;
+$('phone-close').onclick = () => { $('phone').hidden = true; };
+if (!onPhone) {
+  toast('3D 키보드의 키를 진짜 마우스로 눌러 보세요' + (innerWidth < 1100 ? '. 창을 넓히면 키가 커져요' : ''));
+  setTimeout(() => { if (!nest.active && nest.best < 2) hint('game', '게임은 모니터 오른쪽 위 ‘컴퓨터 속 컴퓨터’예요. 3D 마우스로 눌러 보세요'); }, 12000);
+}
 requestAnimationFrame(frame);
 
 /** 자동 시험에서 화면 속 위치를 찾을 때만 쓴다. 조작은 실제 포인터로 한다. */

@@ -29,6 +29,18 @@ const cam = (page) => page.evaluate(() => __probe.camera.position.toArray().map(
 const press = async (page, ...codes) => { for (const c of codes) await page.mouse.click(...await center(page, c), { delay: 20 }); };
 const shot = (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png` });
 
+/** '들기'를 누르고 마우스를 패드 가운데로 옮긴다 */
+async function recenter(page) {
+  await page.locator('#lift').click();
+  const [mx, my] = await center(page, 'body');
+  await page.mouse.move(mx, my);
+  await page.mouse.down();
+  const s = await state(page);
+  const pad = [21, 10];
+  await page.mouse.move(mx + (pad[0] - s.mouse[0]) * 12, my + (pad[1] - s.mouse[2]) * 9, { steps: 6 });
+  await page.mouse.up();
+}
+
 /** 모델 커서를 (x, y)로 옮긴다. 패드 끝에 닿으면 사람처럼 '들기'를 누르고 마우스를 옮긴다. */
 async function cursorTo(page, x, y) {
   for (let i = 0; i < 80; i++) {
@@ -36,14 +48,7 @@ async function cursorTo(page, x, y) {
     const [dx, dy] = [x - cursor.x, y - cursor.y];
     if (Math.hypot(dx, dy) < 8) return;
     if (await page.locator('#lift').isVisible()) {
-      await page.locator('#lift').click();
-      const [mx, my] = await center(page, 'body');
-      await page.mouse.move(mx, my);
-      await page.mouse.down();
-      const s = await state(page);
-      const pad = [21, 10];
-      await page.mouse.move(mx + (pad[0] - s.mouse[0]) * 12, my + (pad[1] - s.mouse[2]) * 9, { steps: 6 });
-      await page.mouse.up();
+      await recenter(page);
       continue;
     }
     const [mx, my] = await center(page, 'body');
@@ -130,9 +135,14 @@ const tests = {
     // 곧장 가면 지뢰를 밟고 죽는다
     const to = await nest(() => { const { next: r } = __probe.sim.nest; return [r.x + r.w / 2 - 512, r.y + r.h / 2 - 300]; });
     await depth(2);
+    await recenter(page);
     const [px, py] = await center(page, 'body');
     await page.mouse.move(px, py);
     await page.mouse.down();
+    await page.mouse.move(px + (to[0] / 55) * 13, py + (to[1] / 55) * 10, { steps: 8 });
+    // 죽은 뒤에도 계속 밀어 본다. 살아나자마자 또 죽으면 안 된다.
+    await depth(2);
+    await page.mouse.move(px, py, { steps: 4 });
     await page.mouse.move(px + (to[0] / 55) * 13, py + (to[1] / 55) * 10, { steps: 8 });
     await page.mouse.up();
     assert.equal(await nest(() => __probe.sim.nest.deaths), 1);
