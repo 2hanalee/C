@@ -86,12 +86,18 @@ export async function buildScene(renderer, screenCanvas) {
     cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), 130, 0.2, 8);
   };
 
+  // 본체 전원 버튼을 누르는 자리. 보이지 않고 눌리기만 한다.
+  const power = new THREE.Mesh(new THREE.SphereGeometry(2.1, 12, 8), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  power.position.set(0, 13.1, 19.2);
+  power.userData = { kind: 'power', owner: 'power' };
+  named.tower.add(power);
+
   // 묶음의 위치를 바꾸지 않도록 투명해지는 재질은 따로 복사해 둔다
   const inner = new Set();
   for (const [name, obj] of Object.entries(named)) if (name.startsWith('part_')) obj.traverse((o) => o.isMesh && inner.add(o.material));
   const shell = new Shell(inner, [named.tower_side, named.tower_shell, named.tower_front]);
   return {
-    scene, keys, tex, shell, named, bendCable,
+    scene, keys, tex, shell, named, bendCable, power,
     mouse: named.mouse,
     screen: named.screen,
     leds: { caps: named.led_caps, lang: named.led_lang },

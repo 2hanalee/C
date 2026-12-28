@@ -1,10 +1,15 @@
 let ctx;
 export const sound = { muted: false };
 
+export function audio() {
+  ctx ??= new AudioContext();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
 function tone(freq, to, seconds, volume, type = 'triangle') {
   if (sound.muted) return;
-  ctx ??= new AudioContext();
-  ctx.resume();
+  audio();
   const t = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();

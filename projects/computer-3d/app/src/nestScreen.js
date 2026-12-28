@@ -1,5 +1,5 @@
 // 컴퓨터 속 컴퓨터를 모니터 캔버스에 그린다.
-import { FAULTS, Nest, VIEW } from './nest.js';
+import { AD_SECONDS, FAULTS, FAULT_COUNT, Nest, VIEW } from './nest.js';
 
 const FONT = 'Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 const { w: W, h: H } = VIEW;
@@ -78,10 +78,11 @@ function drawDesktop(g, nest, now) {
     g.fillRect(262, 300, 500, 14);
     g.fillStyle = '#fff';
     g.fillRect(262, 300, 500 * Math.min(1, nest.time / 1.2), 14);
-    if (nest.faults.length) text(g, `고장: ${nest.faults.map((f) => FAULTS[f]).join(', ')}`, W / 2, 370, nest.faults.length > 2 ? 24 : 32, '#ffd45e', 'center');
+    if (nest.faults.length) text(g, `고장: ${nest.faults.map((f) => FAULTS[f].name).join(', ')}`, W / 2, 370, nest.faults.length > 2 ? 24 : 32, '#ffd45e', 'center');
+    if (nest.fresh.length) text(g, '처음 보는 고장이에요!', W / 2, 430, 30, '#fff', 'center');
     return;
   }
-  if (nest.blue === 'on') return drawBlue(g, nest);
+  if (nest.blocked) return GATES[nest.blocked](g, nest);
 
   // 온도 막대
   g.fillStyle = '#12161b';
@@ -94,15 +95,12 @@ function drawDesktop(g, nest, now) {
   g.fillRect(230, 16, 560 * hot, 18);
   text(g, `${depth}대째`, W - 20, 26, 28, '#fff', 'right');
 
-  const n = nest.next;
   const pressed = nest.press?.id;
-  box(g, { ...n, y: n.y + 6 }, 14, 'rgba(0,0,0,.35)');
-  const top = pressed === 'next' ? 5 : 0;
-  box(g, { ...n, y: n.y + top }, 14, '#fff');
-  tinyComputer(g, n.x + 93, n.y + 14 + top, 1.4, ground(depth + 1));
-  const tired = nest.faults.includes('flee') && !nest.flees;
-  text(g, nest.has('glitch') ? '컴퓨붥 켜긿' : tired ? '헉헉… 켜기' : '컴퓨터 켜기', n.x + n.w / 2, n.y + 118 + top, 36, '#14181d', 'center', 600);
   button(g, nest.offButton, '끄기', pressed === 'off', '#2a3038', '#fff', 32);
+  for (const fake of nest.decoys) powerCard(g, fake, fake.label, pressed === fake.id, depth);
+  const tired = nest.faults.includes('flee') && !nest.flees;
+  const garbled = nest.has('glitch') && !nest.decoys.length && !nest.has('decoy');
+  powerCard(g, nest.next, garbled ? '컴퓨붥 켜긿' : tired ? '헉헉… 켜기' : '컴퓨터 켜기', pressed === 'next', depth);
 
   for (const p of nest.popups) {
     box(g, { ...p, x: p.x + 6, y: p.y + 8 }, 8, 'rgba(0,0,0,.4)');
@@ -114,21 +112,128 @@ function drawDesktop(g, nest, now) {
   }
 }
 
-function drawBlue(g, nest) {
-  g.fillStyle = '#1747b8';
-  g.fillRect(0, 0, W, H);
-  text(g, '컴퓨터가 삐졌습니다', 70, 130, 64, '#fff');
-  text(g, `너무 깊이 들어와서 ${nest.depth}대째 컴퓨터가 멈췄어요.`, 70, 220, 32, '#fff');
-  text(g, `달래려면 키보드에서 ${nest.blueKeyName} 키를 누르세요.`, 70, 310, 40, '#fff');
-  text(g, nest.wrongKeys ? `그 키 말고요. (${nest.wrongKeys}번 틀림)` : '오류 코드: COMPUTER_IN_COMPUTER', 70, 400, 30, '#cfe0ff');
+/** '컴퓨터 켜기' 버튼. 작아지는 고장 때문에 크기를 네모에 맞춘다. */
+function powerCard(g, r, label, pressed, depth) {
+  const s = r.w / 270;
+  g.save();
+  g.translate(r.x, r.y);
+  g.scale(s, s);
+  box(g, { x: 0, y: 6, w: 270, h: 150 }, 14, 'rgba(0,0,0,.35)');
+  if (pressed) g.translate(0, 5);
+  box(g, { x: 0, y: 0, w: 270, h: 150 }, 14, '#fff');
+  tinyComputer(g, 93, 14, 1.4, ground(depth + 1));
+  text(g, label, 135, 118, 36, '#14181d', 'center');
+  g.restore();
 }
+
+const fill = (g, color) => { g.fillStyle = color; g.fillRect(0, 0, W, H); };
+
+/** 관문마다 화면 전체를 차지하는 그림 */
+const GATES = {
+  blue(g, nest) {
+    fill(g, '#1747b8');
+    text(g, '컴퓨터가 삐졌습니다', 70, 130, 64, '#fff');
+    text(g, `너무 깊이 들어와서 ${nest.depth}대째 컴퓨터가 멈췄어요.`, 70, 220, 32, '#fff');
+    text(g, `달래려면 키보드에서 ${nest.blueKeyName} 키를 누르세요.`, 70, 310, 40, '#fff');
+    text(g, nest.gate.wrong ? `그 키 말고요. (${nest.gate.wrong}번 틀림)` : '오류 코드: COMPUTER_IN_COMPUTER', 70, 400, 30, '#cfe0ff');
+  },
+  update(g, { gate }) {
+    fill(g, '#15604a');
+    const p = Math.floor(gate.done * 100);
+    const line = p < 25 ? '3D 마우스를 마구 흔들면 빨라져요' : p < 50 ? '좋아요, 더 흔들어요!' : p < 75 ? '컴퓨터가 어지러워하지만 계속해요' : '거의 다 됐어요. 진짜예요';
+    text(g, `업데이트 ${p}%`, W / 2, 180, 84, '#fff', 'center');
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(162, 270, 700, 34);
+    g.fillStyle = '#ffd45e';
+    g.fillRect(162, 270, 700 * gate.done, 34);
+    text(g, line, W / 2, 370, 38, '#fff', 'center');
+    text(g, '전원을 끄지 마세요. 어차피 못 꺼요.', W / 2, 440, 28, '#cfe9df', 'center');
+  },
+  password(g, { gate, depth }) {
+    fill(g, ground(depth));
+    fill(g, 'rgba(10,14,20,.55)');
+    text(g, '비밀번호를 입력하세요', 90, 130, 54, '#fff');
+    box(g, { x: 90, y: 210, w: 480, h: 96 }, 10, '#fff');
+    text(g, '●'.repeat(gate.typed), 116, 260, 52, '#14181d');
+    text(g, gate.wrong ? '틀렸어요. 처음부터 다시!' : '3D 키보드로 한 글자씩 눌러요', 90, 360, 32, gate.wrong ? '#ffd45e' : '#fff');
+    g.save();
+    g.translate(780, 300);
+    g.rotate(0.09);
+    box(g, { x: -150, y: -140, w: 300, h: 290 }, 4, '#ffe169');
+    text(g, '비밀번호 (비밀!)', 0, -88, 32, '#3a3210', 'center');
+    text(g, gate.word, 0, 10, 92, '#14181d', 'center');
+    text(g, '절대 보지 마시오', 0, 100, 30, '#3a3210', 'center');
+    g.restore();
+  },
+  power(g) {
+    fill(g, '#050608');
+    text(g, '신호 없음', W / 2, 200, 72, '#e8eaed', 'center');
+    text(g, '진짜 본체의 동그란 전원 버튼을 눌러 주세요', W / 2, 310, 40, '#ffd45e', 'center');
+    text(g, '모니터 말고 오른쪽 본체요', W / 2, 380, 30, '#aab1b9', 'center');
+  },
+  ad(g, nest) {
+    fill(g, '#ffd21f');
+    text(g, '컴퓨터가 부족하세요?', 60, 100, 60, '#14181d');
+    text(g, '컴퓨터 안에 컴퓨터를 넣으세요!', 60, 175, 44, '#14181d');
+    for (let i = 0; i < 4; i++) tinyComputer(g, 80 + i * 150, 270 - i * 14, 2.1 - i * 0.35, ground(i + 2));
+    text(g, '한 대 값에 열두 대. 전기 요금은 별도.', 60, 480, 28, '#4d3f00');
+    const left = Math.ceil(AD_SECONDS - nest.gate.since);
+    if (left > 0) text(g, `${left}초 뒤 건너뛰기`, 990, 490, 34, '#14181d', 'right');
+    else button(g, nest.skipButton, '건너뛰기', nest.press?.id === 'skip', '#14181d', '#fff', 38);
+  },
+  captcha(g, nest) {
+    fill(g, '#e9ecef');
+    g.fillStyle = BLUE;
+    g.fillRect(0, 0, W, 150);
+    text(g, '컴퓨터를 모두 고르세요 (2개)', 60, 60, 50, '#fff');
+    text(g, nest.gate.wrong ? '그건 컴퓨터가 아니에요. 서운해하겠네요.' : '당신이 진짜 컴퓨터인지 확인하는 중이에요', 60, 114, 28, '#fff');
+    for (const t of nest.gate.tiles) {
+      box(g, t, 8, t.chosen ? '#bfe6c8' : nest.press?.id === t.id ? '#d5dbe2' : '#fff');
+      g.save();
+      g.translate(t.x + t.w / 2, t.y + t.h / 2);
+      APPLIANCES[t.what](g);
+      g.restore();
+      if (t.chosen) text(g, '맞음', t.x + t.w - 12, t.y + 22, 24, '#14602a', 'right');
+    }
+  },
+};
+
+/** 확인 화면의 가전제품. 일부러 컴퓨터와 헷갈리게 생겼다. */
+const APPLIANCES = {
+  computer(g) { tinyComputer(g, -60, -50, 2, '#3f7f6a'); },
+  microwave(g) {
+    box(g, { x: -75, y: -45, w: 150, h: 90 }, 8, '#2a3038');
+    box(g, { x: -65, y: -35, w: 95, h: 70 }, 4, '#59646f');
+    for (let i = 0; i < 3; i++) box(g, { x: 42, y: -30 + i * 23, w: 22, h: 14 }, 3, '#c9d0d7');
+  },
+  toaster(g) {
+    box(g, { x: -34, y: -58, w: 26, h: 40 }, 6, '#c98b45');
+    box(g, { x: 8, y: -58, w: 26, h: 40 }, 6, '#c98b45');
+    box(g, { x: -64, y: -32, w: 128, h: 82 }, 18, '#b5523b');
+    box(g, { x: 66, y: -16, w: 12, h: 24 }, 3, '#14181d');
+  },
+  fridge(g) {
+    box(g, { x: -38, y: -68, w: 76, h: 136 }, 6, '#8fa3b3');
+    g.fillStyle = '#14181d';
+    g.fillRect(-38, -22, 76, 4);
+    g.fillRect(20, -52, 6, 22);
+    g.fillRect(20, -8, 6, 40);
+  },
+  washer(g) {
+    box(g, { x: -58, y: -65, w: 116, h: 130 }, 6, '#c9d0d7');
+    g.beginPath(); g.arc(0, 12, 40, 0, 7); g.fillStyle = '#2a3038'; g.fill();
+    g.beginPath(); g.arc(0, 12, 30, 0, 7); g.fillStyle = '#6fa8c9'; g.fill();
+    box(g, { x: -46, y: -55, w: 40, h: 14 }, 3, '#2a3038');
+  },
+};
 
 function drawResult(g, nest) {
   g.fillStyle = '#0d1014';
   g.fillRect(0, 0, W, H);
-  text(g, '전부 꺼졌어요', W / 2, 100, 40, '#fff', 'center');
-  text(g, `${nest.reached}대째`, W / 2, 200, 110, '#fff', 'center');
-  text(g, nest.newRecord ? '새 기록이에요!' : `최고 기록은 ${nest.best}대째`, W / 2, 300, 36, nest.newRecord ? '#ffd45e' : '#b9c0c8', 'center');
+  text(g, '전부 꺼졌어요', W / 2, 80, 40, '#fff', 'center');
+  text(g, `${nest.reached}대째`, W / 2, 175, 110, '#fff', 'center');
+  text(g, nest.newRecord ? '새 기록이에요!' : `최고 기록은 ${nest.best}대째`, W / 2, 270, 36, nest.newRecord ? '#ffd45e' : '#b9c0c8', 'center');
+  text(g, `지금까지 만난 고장 ${nest.found.size}/${FAULT_COUNT}`, W / 2, 335, 32, '#b9c0c8', 'center');
   const [again, close] = nest.resultButtons;
   button(g, again, '다시 들어가기', nest.press?.id === 'again', BLUE, '#fff', 34);
   button(g, close, '그만하기', nest.press?.id === 'close', '#fff', '#14181d', 34);
@@ -137,7 +242,7 @@ function drawResult(g, nest) {
 
 /** 화면을 다시 그려야 하는지 알려 주는 값. 움직임이 있을 때만 자주 바뀐다. */
 export function nestStamp(nest, now) {
-  if (nest.phase === 'boot' || nest.phase === 'crash') return `n${nest.version}|${Math.floor(now / 33)}`;
+  if (nest.phase !== 'result' && nest.lively) return `n${nest.version}|${Math.floor(now / 33)}`;
   return `n${nest.version}|${Math.floor(now / 250)}`;
 }
 
@@ -148,7 +253,7 @@ export function drawNest(g, nest, now) {
   const b = buffer.getContext('2d');
   b.setTransform(1, 0, 0, 1, 0, 0);
   drawDesktop(b, nest, now);
-  if (nest.has('dark') && nest.blue !== 'on') {
+  if (nest.has('dark') && !nest.blocked) {
     const { x, y } = nest.cursor;
     const light = b.createRadialGradient(x, y, 60, x, y, 190);
     light.addColorStop(0, 'rgba(4,5,8,0)');
@@ -156,7 +261,13 @@ export function drawNest(g, nest, now) {
     b.fillStyle = light;
     b.fillRect(0, 50, W, H - 50);
   }
-  if (nest.phase === 'play' && nest.blue !== 'on') pointer(b, nest.cursor);
+  if (nest.phase === 'play' && !['blue', 'password', 'power'].includes(nest.blocked)) {
+    pointer(b, nest.cursor);
+    if (nest.has('clones')) {
+      const { x, y } = nest.cursor;
+      for (const twin of [{ x: W - x, y }, { x, y: H - y }, { x: (x + 260) % W, y: (y + 170) % H }]) pointer(b, twin);
+    }
+  }
 
   // 바깥 컴퓨터부터 한 겹씩
   const layers = Math.min(nest.depth, SHOWN + 1);
@@ -178,6 +289,8 @@ export function drawNest(g, nest, now) {
   }
 }
 
+const fillBlack = (g) => { g.fillStyle = '#0b0d10'; g.fillRect(0, 0, W, H); };
+
 function paint(g, nest, r, now) {
   g.save();
   g.beginPath();
@@ -194,14 +307,21 @@ function paint(g, nest, r, now) {
   g.translate(r.x, r.y);
   g.scale(r.w / W, r.h / H);
   if (nest.has('flip')) { g.translate(W, H); g.rotate(Math.PI); }
-  if (nest.has('pixel') && nest.blue !== 'on') {
+  if (nest.has('sway')) {
+    fillBlack(g);
+    g.translate(W / 2, H / 2);
+    g.rotate(still ? 0.22 : 0.3 * Math.sin(nest.time * 0.9));
+    g.scale(0.84, 0.84);
+    g.translate(-W / 2, -H / 2);
+  }
+  if (nest.has('pixel') && !nest.blocked) {
     const s = small.getContext('2d');
     s.drawImage(buffer, 0, 0, small.width, small.height);
     g.imageSmoothingEnabled = false;
     g.drawImage(small, 0, 0, W, H);
     g.imageSmoothingEnabled = true;
   } else g.drawImage(buffer, 0, 0);
-  if (nest.has('glitch') && nest.blue !== 'on') glitch(g, nest, now);
+  if (nest.has('glitch') && !nest.blocked) glitch(g, nest, now);
   g.restore();
 }
 
