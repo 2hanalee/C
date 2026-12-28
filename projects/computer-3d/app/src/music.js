@@ -87,7 +87,7 @@ export function startMusic(nest) {
     if (!go) {
       if (music.playing) out.gain.setTargetAtTime(0, audio().currentTime, 0.005);
       music.playing = false;
-      if (!nest.active || nest.phase === 'crash' || nest.phase === 'result') music.step = 0;
+      if (!nest.active || nest.phase === 'dead' || nest.phase === 'result') music.step = 0;
       return;
     }
     const ctx = audio();

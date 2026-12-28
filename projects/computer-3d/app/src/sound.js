@@ -34,7 +34,7 @@ export const play = {
   flee: () => tone(500, 1500, 0.16, 0.16),
   close: () => tone(620, 420, 0.09, 0.14),
   error: () => { tone(220, 200, 0.16, 0.14, 'square'); setTimeout(() => tone(165, 150, 0.26, 0.14, 'square'), 170); },
-  crash: () => tone(700, 40, 0.9, 0.22, 'sawtooth'),
+  dead: () => { tone(620, 60, 0.45, 0.2, 'square'); setTimeout(() => tone(120, 45, 0.3, 0.3), 260); },
   fuse: () => tone(90, 900, 2.3, 0.16, 'sawtooth'),
   explode: () => {
     if (sound.muted) return;

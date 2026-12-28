@@ -18,5 +18,5 @@ test('뜨거울수록 빨라지고 악기가 늘어난다', () => {
 test('블루스크린, 꺼진 모니터, 과열에서는 끊긴다', () => {
   assert.equal(plays({ phase: 'play', blocked: null }), true);
   assert.equal(plays({ phase: 'play', blocked: 'ad' }), true);
-  for (const s of [{ phase: 'play', blocked: 'blue' }, { phase: 'play', blocked: 'power' }, { phase: 'crash' }, { phase: 'result' }, { phase: 'off' }]) assert.equal(plays(s), false);
+  for (const s of [{ phase: 'play', blocked: 'blue' }, { phase: 'play', blocked: 'power' }, { phase: 'dead' }, { phase: 'result' }, { phase: 'off' }]) assert.equal(plays(s), false);
 });

@@ -1,4 +1,5 @@
-// 컴퓨터 속 컴퓨터. 안쪽 컴퓨터를 켤 때마다 고장이 붙고, 과열되면 전부 꺼진다. 규칙만 있고 그리지는 않는다.
+// 컴퓨터 속 컴퓨터. 안쪽 컴퓨터를 켤 때마다 고장과 함정이 붙는다. 한 번 틀리면 죽어서 저장 지점으로 돌아간다.
+// 한 판 안에서는 같은 대수가 늘 똑같이 나온다. 그래서 죽으면서 외울 수 있다. 규칙만 있고 그리지는 않는다.
 import { KEYS } from './layout.js';
 
 export const VIEW = { w: 1024, h: 576 };
@@ -32,10 +33,38 @@ export const FAULTS = {
   pixel: { kind: 'view', tier: 3, name: '화질이 옛날로 갔어요' },
 };
 export const FAULT_COUNT = Object.keys(FAULTS).length;
-const DECK = { 1: 3, 2: 4, 3: 3 }; // 시기마다 하나씩만 나오는 대수
+const DECK = { 1: 2, 2: 2, 3: 1 }; // 시기마다 하나씩만 나오는 대수
 const FIRST_FAULT = 3;
-const DOUBLE_FROM = 13;
-const TRIPLE_FROM = 18;
+const DOUBLE_FROM = 8;
+const TRIPLE_FROM = 14;
+
+/** 함정: 당연해 보이는 행동을 하면 죽는다. 미리 알려 주지 않고, 죽은 뒤에야 흔적이 남는다. */
+export const TRAPS = ['bomb', 'crush', 'swap', 'ask', 'watch', 'chaser', 'edge'];
+const TWO_TRAPS_FROM = 20;
+export const CHECKPOINT_EVERY = 5;
+export const checkpointFor = (depth) => depth - ((depth - 2) % CHECKPOINT_EVERY);
+export const DEATHS = {
+  bomb: '바탕화면에 지뢰가 있었어요',
+  crush: '온도계가 떨어졌어요',
+  swap: '켜기인 척하는 끄기였어요',
+  ask: '질문을 끝까지 읽으세요',
+  watch: '움직이는 걸 들켰어요',
+  chaser: '검은 커서에게 잡혔어요',
+  edge: '화면 끝은 뜨거워요',
+  decoy: '맞춤법이 틀렸어요',
+  captcha: '그건 컴퓨터가 아니에요. 서운해하네요',
+  ad: '광고를 끝까지 안 봤어요',
+  blue: '그 키가 아니에요. 더 삐졌어요',
+  password: '비밀번호가 틀렸어요',
+  heat: '너무 뜨거워서 꺼졌어요',
+};
+export const BOMB_R = 42;
+export const EDGE = 26;
+export const CRUSH_SECONDS = 0.9;
+const CHASER_SPEED = 32;
+const CATCH = 26;
+const WATCH = { every: 5, open: 1.7, grace: 0.4 };
+const SETTLE = 0.7; // 관문을 푼 직후 커서가 가운데에서 잠깐 멈추는 시간
 
 export const POPUPS = [
   '오류: 오류가 없습니다.',
@@ -54,19 +83,26 @@ const NOT_COMPUTERS = ['microwave', 'toaster', 'fridge', 'washer'];
 
 const LAG = 0.5;
 const BOOT = 1.3;
-const POP_EACH = 0.2;
+const DEAD_SECONDS = 1.3;
 const DELAY = { blue: 3, power: 2 }; // 안심시킨 뒤에 나타나는 관문
-const UPDATE_PIXELS = 2200;
+const UPDATE_PIXELS = 3000;
 export const AD_SECONDS = 5;
-const SHRINK_SECONDS = 28;
+const SHRINK_SECONDS = 18;
 
 export const BLAST_AFTER = 33; // 이 대수를 넘어가려 하면 바깥 컴퓨터까지 터진다
 const FUSE = 2.4;
 
-export const limitFor = (depth) => Math.max(50, 92 - depth * 2);
+export const limitFor = (depth) => Math.max(40, 66 - depth);
+
+/** 점 p와 선분 ab 사이의 거리. 빠르게 지나가도 지뢰를 건너뛰지 못하게 한다. */
+function nearPath(p, a, b) {
+  const [vx, vy] = [b.x - a.x, b.y - a.y];
+  const k = clamp(((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+  return Math.hypot(a.x + vx * k - p.x, a.y + vy * k - p.y);
+}
 
 export class Nest {
-  phase = 'off'; // off, boot, play, crash, result, fuse(터지기 직전), gone(터진 뒤 등 뒤의 컴퓨터)
+  phase = 'off'; // off, boot, play, dead, result, fuse(터지기 직전), gone(터진 뒤 등 뒤의 컴퓨터)
   depth = 1;
   best = 1;
   reached = 1;
@@ -74,6 +110,8 @@ export class Nest {
   faults = [];
   popups = [];
   decoys = [];
+  traps = [];
+  deaths = 0;
   gate = null; // 풀어야 버튼이 나오는 관문. on이 되면 화면을 가린다
   found = new Set(); // 지금까지 만난 고장
   version = 0;
@@ -85,10 +123,21 @@ export class Nest {
   }
 
   get active() { return this.phase !== 'off'; }
-  get heat() { return this.phase === 'play' ? clamp(this.time / this.limit, 0, 1) : ['crash', 'fuse'].includes(this.phase) ? 1 : 0; }
+  get heat() { return this.phase === 'play' ? clamp(this.time / this.limit, 0, 1) : ['dead', 'fuse'].includes(this.phase) ? 1 : 0; }
   get blocked() { return this.gate?.on ? this.gate.type : null; }
+  /** 관문이나 창을 다루는 동안에는 함정이 쉰다 */
+  get calm() { return Boolean(this.blocked || this.popups.length || this.asking); }
+  trap(name) { return this.phase === 'play' && this.traps.includes(name); }
+  get checkpoint() { return this.practice ? Math.max(BLAST_AFTER, checkpointFor(this.depth)) : checkpointFor(this.depth); }
+  /** 감시하는 눈이 떠 있으면 'open', 곧 뜰 참이면 'soon' */
+  get eye() {
+    if (!this.trap('watch') || this.calm) return null;
+    const t = this.trapTime % WATCH.every;
+    return t > WATCH.every - WATCH.open ? 'open' : t > WATCH.every - WATCH.open - 0.8 ? 'soon' : 'shut';
+  }
+
   /** 그림이 계속 움직이는 상태인지 */
-  get lively() { return this.phase !== 'play' || ['bounce', 'sway', 'slip'].some((f) => this.has(f)); }
+  get lively() { return this.phase !== 'play' || ['bounce', 'sway', 'slip'].some((f) => this.has(f)) || this.traps.some((t) => ['crush', 'watch', 'chaser'].includes(t)); }
   has(fault) { return this.phase === 'play' && this.faults.includes(fault); }
 
   /** practice: 33대째부터 맛보기. 기록에 남지 않는다. */
@@ -97,8 +146,21 @@ export class Nest {
     this.blasted = false;
     this.reached = 1;
     this.newRecord = false;
+    this.deaths = 0;
+    this.stages = new Map();
+    this.#dice = () => this.random();
     this.deck = this.#shuffleDeck();
+    this.trapBag = ['bomb', ...this.#shuffle(TRAPS.filter((t) => t !== 'bomb'))];
     this.#enter(practice ? BLAST_AFTER : 2);
+  }
+
+  /** 그만두고 기록을 본다 */
+  quit() {
+    if (this.phase === 'result' || (this.reached <= 2 && !this.deaths)) return this.stop();
+    this.phase = 'result';
+    this.cursor = { x: 512, y: 340 };
+    this.press = null;
+    this.version++;
   }
 
   stop() {
@@ -110,7 +172,7 @@ export class Nest {
   tick(dt) {
     if (!this.active) return;
     this.time += dt;
-    if (this.phase === 'boot' && this.time >= BOOT) {
+    if (this.phase === 'boot' && this.time >= this.bootTime) {
       this.phase = 'play';
       this.time = 0;
       this.version++;
@@ -122,18 +184,21 @@ export class Nest {
       this.version++;
       this.onEvent('explode');
     }
-    else if (this.phase === 'crash') {
-      // 안쪽부터 하나씩 꺼진다. 깊어도 3초를 넘기지 않는다.
-      const each = Math.min(POP_EACH, 2 / this.reached);
-      const left = Math.max(1, this.reached - Math.floor(Math.max(0, this.time - 0.9) / each));
+    else if (this.phase === 'dead') {
+      // 저장 지점까지 안쪽부터 하나씩 꺼진다
+      const left = Math.max(this.returnTo, this.diedAt - Math.floor(Math.max(0, this.time - DEAD_SECONDS) / 0.12));
       if (left !== this.depth) { this.depth = left; this.version++; this.onEvent('pop'); }
-      if (left === 1) { this.phase = 'result'; this.version++; }
+      if (this.time >= DEAD_SECONDS && left === this.returnTo) this.#enter(left, true);
     }
   }
 
   move(dx, dy) {
     if (this.phase === 'result' || this.phase === 'gone') return this.#move(dx, dy);
-    if (this.phase !== 'play') return;
+    if (this.phase !== 'play' || this.time < this.settled) return;
+    if (this.eye === 'open' && this.trapTime % WATCH.every > WATCH.every - WATCH.open + WATCH.grace) {
+      this.seen += Math.hypot(dx, dy);
+      if (this.seen > 8) return this.#die('watch');
+    } else this.seen = 0;
     if (this.blocked === 'update') this.#shake(Math.abs(dx) + Math.abs(dy));
     if (this.has('mirror')) dx = -dx;
     // 뒤집힌 화면에서는 그림이 통째로 돌아가므로 커서도 거꾸로 보인다
@@ -156,25 +221,28 @@ export class Nest {
     const same = hit && this.press && hit.id === this.press.id;
     this.press = null;
     if (!same) return;
-    if (hit.id === 'next' && this.depth === BLAST_AFTER && !this.blasted) {
+    if (hit.id === 'next' && this.trap('swap')) return this.#die('swap');
+    if (hit.id === 'yes') return this.#die('ask');
+    const forward = hit.id === (this.trap('swap') ? 'off' : 'next');
+    if (forward && this.trap('ask')) { this.asking = true; this.onEvent('error'); return; }
+    if ((forward || hit.id === 'no') && this.depth === BLAST_AFTER && !this.blasted) {
       this.phase = 'fuse';
       this.time = 0;
       this.onEvent('fuse');
-    } else if (hit.id === 'next' || hit.id === 'beyond') this.#enter(this.depth + 1);
+    } else if (forward || hit.id === 'no' || hit.id === 'beyond') this.#enter(this.depth + 1);
     else if (hit.id === 'off') {
       this.onEvent('off');
-      if (this.depth <= 2) this.stop();
+      if (this.depth <= 2) this.quit();
       else this.#enter(this.depth - 1);
     } else if (hit.id === 'again') this.start(this.practice);
     else if (hit.id === 'close') this.stop();
-    else if (hit.id === 'skip') this.#solve();
+    else if (hit.id === 'skip') this.gate.since >= AD_SECONDS ? this.#solve() : this.#die('ad');
     else if (hit.popup) {
       this.popups.splice(this.popups.indexOf(hit.popup), 1);
+      if (!this.popups.length) this.#settle();
       this.onEvent('close');
-    } else if (hit.fake) {
-      this.decoys.splice(this.decoys.indexOf(hit), 1);
-      this.#penalty(5);
-    } else if (hit.what) this.#answer(hit);
+    } else if (hit.fake) this.#die('decoy');
+    else if (hit.what) this.#answer(hit);
   }
 
   key(code) {
@@ -183,13 +251,13 @@ export class Nest {
     const { gate } = this;
     if (this.blocked === 'blue') {
       if (code === gate.key) this.#solve();
-      else { gate.wrong++; this.onEvent('error'); }
+      else this.#die('blue');
     } else if (this.blocked === 'password') {
       if (code === gate.key) {
         gate.typed++;
         if (gate.typed === gate.word.length) this.#solve();
         else this.onEvent('close');
-      } else { gate.typed = 0; gate.wrong++; this.onEvent('error'); }
+      } else this.#die('password');
     }
     return true;
   }
@@ -212,16 +280,22 @@ export class Nest {
 
   get beyondButton() { return { id: 'beyond', x: 312, y: 390, w: 400, h: 96 }; }
 
+  get askButtons() {
+    return [{ id: 'yes', x: 322, y: 330, w: 180, h: 76 }, { id: 'no', x: 522, y: 330, w: 180, h: 76 }];
+  }
+
   get skipButton() { return { id: 'skip', x: 700, y: 446, w: 290, h: 84 }; }
 
   static popupButton(p) { return { x: p.x + p.w - 156, y: p.y + p.h - 78, w: 136, h: 58 }; }
 
-  #pick(list) { return list[Math.floor(this.random() * list.length)]; }
+  /** 이 판의 이 대수에서만 쓰는 난수. 다시 와도 똑같이 나온다. */
+  #dice = () => this.random();
+  #pick(list) { return list[Math.floor(this.#dice() * list.length)]; }
 
   #shuffle(list) {
     const a = [...list];
     for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(this.random() * (i + 1));
+      const j = Math.floor(this.#dice() * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
@@ -243,12 +317,60 @@ export class Nest {
     return kinds.map((kind) => this.#pick(Object.keys(FAULTS).filter((f) => FAULTS[f].kind === kind)));
   }
 
-  #enter(depth) {
+  #stage(depth) {
+    if (!this.stages.has(depth)) {
+      this.#dice = () => this.random();
+      const plain = this.practice && depth <= BLAST_AFTER;
+      const faults = plain ? [] : this.#pickFaults(depth);
+      const bag = this.trapBag;
+      const traps = plain || !bag.length ? [] : [bag[(depth - 2) % bag.length]];
+      if (traps.length && depth >= TWO_TRAPS_FROM) traps.push(bag[(depth + 1) % bag.length]);
+      // 미끄러지는 커서로는 화면 끝을 피할 수 없다
+      if (faults.includes('slip') && traps.includes('edge')) traps[traps.indexOf('edge')] = traps.includes('bomb') ? 'ask' : 'bomb';
+      this.stages.set(depth, { seed: 1 + Math.floor(this.random() * 2147483645), faults, traps, graves: [], causes: new Set() });
+    }
+    return this.stages.get(depth);
+  }
+
+  #die(cause) {
+    const { graves, causes } = this.stage;
+    causes.add(cause);
+    if (!this.calm) graves.push({ ...this.cursor });
+    this.deaths++;
+    this.cause = cause;
+    this.diedAt = this.depth;
+    this.returnTo = this.checkpoint;
+    this.phase = 'dead';
+    this.time = 0;
+    this.press = null;
+    this.version++;
+    this.onEvent('dead');
+  }
+
+  /** 창이나 관문을 치운 직후: 커서를 가운데로 돌리고 잠깐 멈춘다. 숨은 함정에 억울하게 닿지 않게 한다. */
+  #settle() {
+    this.settled = this.time + SETTLE;
+    this.cursor = { x: 512, y: 300 };
+    this.queue = [];
+    this.slide = { x: 0, y: 0 };
+  }
+
+  #enter(depth, again = false) {
+    this.stage = this.#stage(depth);
+    let { seed } = this.stage;
+    this.#dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    this.bootTime = again ? 0.7 : BOOT;
+    this.settled = 0;
+    this.trapTime = 0;
+    this.seen = 0;
+    this.asking = false;
+    this.crush = null;
     this.depth = depth;
     this.phase = 'boot';
     this.time = 0;
     this.limit = limitFor(depth);
-    this.faults = this.practice && depth <= BLAST_AFTER ? [] : this.#pickFaults(depth);
+    this.faults = this.stage.faults;
+    this.traps = this.stage.traps;
     this.fresh = this.faults.filter((f) => !this.found.has(f));
     if (!this.practice) for (const f of this.faults) this.found.add(f);
     this.queue = [];
@@ -259,12 +381,12 @@ export class Nest {
     if (depth > this.best && !this.practice) { this.best = depth; this.newRecord = true; }
 
     const uses = (f) => this.faults.includes(f);
-    const left = this.random() < 0.5;
-    const y = 120 + this.random() * 210;
+    const left = this.#dice() < 0.5;
+    const y = 120 + this.#dice() * 210;
     this.next = { id: 'next', x: left ? 90 : 664, y, w: 270, h: 150 };
     this.offButton = { id: 'off', x: left ? 780 : 90, y: y > 225 ? 130 : 400, w: 150, h: 72 };
-    this.flees = uses('flee') ? 2 : 0;
-    this.drift = { x: 110, y: 80 };
+    this.flees = uses('flee') ? 3 : 0;
+    this.drift = { x: 170, y: 125 };
 
     this.decoys = [];
     if (uses('decoy')) {
@@ -278,11 +400,16 @@ export class Nest {
     this.popups = [];
     if (uses('popup')) {
       const texts = this.#shuffle(POPUPS);
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 5; i++) {
         const w = 440, h = 200;
-        this.popups.push({ text: texts[i], w, h, x: clamp(this.next.x - 80 + i * 34, 10, VIEW.w - w - 10), y: clamp(this.next.y - 50 + i * 30, 60, VIEW.h - h - 10) });
+        this.popups.push({ text: texts[i], w, h, x: clamp(this.next.x - 80 + i * 26, 10, VIEW.w - w - 10), y: clamp(this.next.y - 60 + i * 28, 60, VIEW.h - h - 10) });
       }
     }
+    // 지뢰는 버튼으로 가는 직선 위에, 검은 커서는 버튼 반대편 구석에 있다
+    const to = this.traps.includes('swap') ? this.offButton : this.next;
+    const mid = { x: to.x + to.w / 2, y: to.y + to.h / 2 };
+    this.bomb = { x: 512 + (mid.x - 512) * 0.38, y: 300 + (mid.y - 300) * 0.38 };
+    this.chaser = { x: mid.x < 512 ? 960 : 60, y: mid.y < 330 ? 540 : 90 };
     const type = this.faults.find((f) => FAULTS[f].kind === 'gate' && f !== 'popup');
     this.gate = type ? this.#makeGate(type) : null;
     this.version++;
@@ -310,6 +437,10 @@ export class Nest {
       this.onEvent('error');
     }
     if (gate?.on) gate.since += dt;
+    if (!this.calm && this.time >= this.settled) {
+      this.trapTime += dt;
+      if (this.#springTraps(dt)) return;
+    }
     while (this.queue.length && this.queue[0].at <= this.time) {
       const { dx, dy } = this.queue.shift();
       this.#move(dx, dy);
@@ -335,35 +466,60 @@ export class Nest {
       }
     }
     if (this.time >= this.limit) {
-      this.phase = 'crash';
-      this.depth = this.reached; // 뒤로 물러나 있었어도 가장 안쪽부터 꺼진다
-      this.time = 0;
-      this.version++;
-      this.onEvent('crash');
+      this.#die('heat');
     }
+  }
+
+  /** 시간에 따라 움직이는 함정. 죽었으면 true */
+  #springTraps(dt) {
+    const c = this.cursor;
+    if (this.trap('chaser')) {
+      const [dx, dy] = [c.x - this.chaser.x, c.y - this.chaser.y];
+      const far = Math.hypot(dx, dy);
+      if (far < CATCH) { this.#die('chaser'); return true; }
+      this.chaser.x += (dx / far) * CHASER_SPEED * dt;
+      this.chaser.y += (dy / far) * CHASER_SPEED * dt;
+    }
+    if (this.trap('crush')) {
+      // 버튼 위쪽에 들어서면 온도계가 떨어진다. 한 번 떨어지면 끝이다.
+      const t = this.traps.includes('swap') ? this.offButton : this.next;
+      if (!this.crush && c.x > t.x - 50 && c.x < t.x + t.w + 50) { this.crush = { x: t.x - 50, w: t.w + 100, time: 0 }; this.onEvent('error'); }
+      const f = this.crush;
+      if (f && !f.done) {
+        f.time += dt;
+        if (f.time >= CRUSH_SECONDS) {
+          f.done = true;
+          if (c.x > f.x && c.x < f.x + f.w) { this.#die('crush'); return true; }
+          this.onEvent('bump');
+        }
+      }
+    }
+    return false;
   }
 
   #solve() {
     this.gate.on = false;
     this.gate.solved = true;
+    this.#settle();
     this.version++;
     this.onEvent('fixed');
-  }
-
-  #penalty(seconds) {
-    this.time += seconds;
-    this.onEvent('error');
   }
 
   #shake(pixels) {
     this.version++;
     this.gate.done = Math.min(1, this.gate.done + pixels / UPDATE_PIXELS);
+    if (this.gate.done >= 0.9 && !this.gate.undone) {
+      // 다 됐다 싶을 때 한 번 되돌린다
+      this.gate.undone = true;
+      this.gate.done = 0.4;
+      this.onEvent('error');
+    }
     if (this.gate.done >= 1) this.#solve();
   }
 
   #answer(tile) {
     if (tile.chosen) return;
-    if (tile.what !== 'computer') { this.gate.wrong++; this.#penalty(4); return; }
+    if (tile.what !== 'computer') return this.#die('captcha');
     tile.chosen = true;
     if (this.gate.tiles.every((t) => t.chosen || t.what !== 'computer')) this.#solve();
     else this.onEvent('close');
@@ -372,15 +528,20 @@ export class Nest {
   #move(dx, dy) {
     this.version++;
     const c = this.cursor;
+    const from = { ...c };
     c.x = clamp(c.x + dx, 0, VIEW.w - 1);
     c.y = clamp(c.y + dy, 0, VIEW.h - 1);
+    if (this.phase === 'play' && !this.calm && this.time >= this.settled) {
+      if (this.trap('edge') && (c.x < EDGE || c.x > VIEW.w - EDGE || c.y > VIEW.h - EDGE || c.y < 50)) return this.#die('edge');
+      if (this.trap('bomb') && nearPath(this.bomb, from, c) < BOMB_R) return this.#die('bomb');
+    }
     if (this.phase !== 'play' || !this.flees || this.blocked || this.popups.length) return;
     const t = this.next;
     if (!inside(c, { x: t.x - 40, y: t.y - 40, w: t.w + 80, h: t.h + 80 })) return;
     // 커서 반대쪽으로 달아난다. 두 번 뛰면 지친다.
     this.flees--;
     t.x = c.x < VIEW.w / 2 ? 664 : 90;
-    t.y = 120 + this.random() * 210;
+    t.y = 120 + this.#dice() * 210;
     this.offButton.x = t.x === 90 ? 780 : 90;
     this.offButton.y = t.y > 225 ? 130 : 400;
     this.onEvent('flee');
@@ -392,7 +553,8 @@ export class Nest {
     if (this.phase === 'result') return at(this.resultButtons);
     if (this.phase === 'gone') return at([this.beyondButton]);
     if (this.phase !== 'play') return null;
-    if (this.blocked === 'ad') return this.gate.since >= AD_SECONDS ? at([this.skipButton]) : null;
+    if (this.asking) return at(this.askButtons);
+    if (this.blocked === 'ad') return at([this.skipButton]);
     if (this.blocked === 'captcha') return at(this.gate.tiles);
     if (this.blocked) return null;
     const top = this.popups.findLast((p) => inside(c, p));
