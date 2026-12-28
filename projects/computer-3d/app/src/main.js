@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sim, SCREEN } from './sim.js';
+import { FAULTS, FAULT_COUNT } from './nest.js';
 import { nestStamp } from './nestScreen.js';
 import { drawScreen } from './screen.js';
 import { buildScene, PAD, MOUSE } from './scene.js';
@@ -129,7 +130,10 @@ function onDown(e) {
   if (kind === 'screen') gesture = { kind, x: e.clientX, y: e.clientY };
   if (controls.enabled) return;
   el.setPointerCapture(e.pointerId);
-  if (kind === 'key') {
+  if (kind === 'power') {
+    play.latch();
+    if (!nest.power()) toast(nest.active ? '지금은 멀쩡해요. 끄면 안쪽 컴퓨터들이 울어요' : '이미 켜져 있어요. 끄지 말아 주세요');
+  } else if (kind === 'key') {
     gesture = { kind, mesh: hit };
     pressKey(hit.userData.code, hit);
   } else if (kind === 'mouse-body') {
@@ -151,7 +155,7 @@ el.addEventListener('pointermove', (e) => {
   if (gesture || e.buttons) return;
   hovered = pick(e);
   const kind = hovered?.userData.kind;
-  el.style.cursor = { key: 'pointer', 'mouse-left': 'pointer', 'mouse-body': 'grab', inert: 'default' }[kind] ?? 'move';
+  el.style.cursor = { key: 'pointer', power: 'pointer', 'mouse-left': 'pointer', 'mouse-body': 'grab', inert: 'default' }[kind] ?? 'move';
 });
 el.addEventListener('pointerleave', () => { hovered = null; });
 
@@ -240,10 +244,16 @@ function hint(id, text) {
 // ── 컴퓨터 속 컴퓨터 ─────────────────────────────────
 const { nest } = sim;
 const RECORD = 'computer-in-computer-best';
+const FOUND = 'computer-in-computer-faults';
+try {
+  const saved = JSON.parse(localStorage.getItem(FOUND) ?? '[]');
+  nest.found = new Set(saved.filter((f) => Object.hasOwn(FAULTS, f)));
+} catch { /* 처음부터 모은다 */ }
 try { nest.best = Math.max(1, Math.trunc(Number(localStorage.getItem(RECORD))) || 1); } catch { /* 저장을 막은 브라우저에서는 이번 방문만 기록한다 */ }
 nest.onEvent = (name) => {
   ({ fixed: play.done, off: play.drop }[name] ?? play[name])();
   if (name === 'boot') {
+    try { localStorage.setItem(FOUND, JSON.stringify([...nest.found])); } catch { /* 위와 같다 */ }
     if (nest.newRecord) try { localStorage.setItem(RECORD, nest.best); } catch { /* 위와 같다 */ }
     hint('nest', '흰 ‘컴퓨터 켜기’ 버튼을 누르면 더 깊이 들어가요. 뜨거워지기 전에요!');
   }
@@ -255,7 +265,7 @@ function refresh() {
   $('depth').hidden = !nest.active && nest.best < 2;
   $('depth-now').hidden = $('nest-exit').hidden = !nest.active;
   $('depth-now').textContent = `지금 ${nest.phase === 'result' ? nest.reached : nest.depth}대째`;
-  $('depth-best').textContent = `컴퓨터 속 컴퓨터 최고 ${nest.best}대째`;
+  $('depth-best').textContent = `컴퓨터 속 컴퓨터 최고 ${nest.best}대째 · 만난 고장 ${nest.found.size}/${FAULT_COUNT}`;
   for (const [name, done] of Object.entries(sim.done)) {
     const li = $(`task-${name}`);
     if (done && !li.classList.contains('done')) {
@@ -420,7 +430,7 @@ window.__probe = {
   isLocked: () => locked,
   settled: () => !flight,
   rect(name) {
-    const mesh = keys.get(name) ?? { body: bodyShell, left: leftButton }[name];
+    const mesh = keys.get(name) ?? { body: bodyShell, left: leftButton, power: world.power }[name];
     mesh.updateWorldMatrix(true, false);
     const { min, max } = (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox);
     const pts = [min.x, max.x].flatMap((x) => [min.z, max.z].map((z) => project(new THREE.Vector3(x, max.y, z).applyMatrix4(mesh.matrixWorld))));

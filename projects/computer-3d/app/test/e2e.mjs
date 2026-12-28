@@ -127,13 +127,17 @@ const tests = {
     assert.ok(cursor.x > icon.x && cursor.x < icon.x + icon.w && cursor.y > icon.y && cursor.y < icon.y + icon.h, JSON.stringify(cursor));
     await press(page, 'left');
     await depth(2);
+    await nest(() => { __probe.sim.nest.deck.splice(0, 3, 'power', 'blue', 'update'); }); // 순서가 매번 바뀌므로 시험할 것만 고정한다
     await aimAt(await nest(() => __probe.sim.nest.next));
     await depth(3);
+    await page.waitForFunction(() => __probe.sim.nest.blocked === 'power', null, { timeout: 9000 });
+    await press(page, 'power'); // 3D 본체의 전원 버튼
+    assert.equal(await nest(() => __probe.sim.nest.blocked), null);
     await aimAt(await nest(() => __probe.sim.nest.next));
-    await page.waitForFunction(() => __probe.sim.nest.blue === 'on', null, { timeout: 9000 });
+    await page.waitForFunction(() => __probe.sim.nest.blocked === 'blue', null, { timeout: 9000 });
     await shot(page, 'nest-blue');
-    await press(page, await nest(() => __probe.sim.nest.blueKey));
-    assert.equal(await nest(() => __probe.sim.nest.blue), 'fixed');
+    await press(page, await nest(() => __probe.sim.nest.gate.key));
+    assert.equal(await nest(() => __probe.sim.nest.blocked), null);
     await nest(() => { __probe.sim.nest.time = __probe.sim.nest.limit; }); // 기다리는 시간만 건너뛴다
     await page.waitForFunction(() => __probe.sim.nest.phase === 'result', null, { timeout: 9000 });
     assert.match(await page.locator('#depth-best').textContent(), /4대째/);
