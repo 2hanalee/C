@@ -15,7 +15,7 @@
 - `npm install`, `npm run build` → `dist/index.html` 한 파일
 - `npm run model`: 모델과 음영을 다시 만든다(약 3분). 결과는 `src/assets/`에 있어서 모델을 고칠 때만 필요하다. Python 3.13에 `bpy`, `pillow`, `fonttools`, `brotli`를 깔고 `PYTHON=경로`로 지정한다.
 - 빠른 확인: `python model/build.py --fast --only=mouse,floor`
-- `npm test`: 한글 조합기와 컴퓨터 속 컴퓨터 규칙 시험
+- `npm test`: 한글 조합기, 컴퓨터 속 컴퓨터 규칙, 음악 시험
 - `npm run e2e`: 실제 포인터로 조작하는 브라우저 시험. 먼저 빌드해야 하고 Playwright가 필요하다.
 
 ## 시제품을 만들며 바뀐 점
@@ -27,5 +27,7 @@
 ## 확인하지 못한 것
 
 컴퓨터 속 컴퓨터의 난이도. 제한 시간은 사람이 해 보고 맞춰야 한다.
+
+그리그 음악. 음표를 악보와 대조하지 못했고(악보 사이트가 막혀 있음) 사람 귀로 들어 보지도 못했다. 음량과 빠르기 변화만 쟀다.
 
 일반 노트북에서의 초당 프레임 수. 개발 환경에 그래픽카드가 없다.

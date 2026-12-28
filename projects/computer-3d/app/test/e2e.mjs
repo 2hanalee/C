@@ -131,7 +131,12 @@ const tests = {
     await aimAt(await nest(() => __probe.sim.nest.next));
     await depth(3);
     await page.waitForFunction(() => __probe.sim.nest.blocked === 'power', null, { timeout: 9000 });
+    await page.waitForFunction(() => !__probe.music.playing);
     await press(page, 'power'); // 3D 본체의 전원 버튼
+    await page.waitForFunction(() => __probe.music.playing && __probe.music.step > 8);
+    await page.locator('#music').click();
+    await page.waitForFunction(() => !__probe.music.playing);
+    await page.locator('#music').click();
     assert.equal(await nest(() => __probe.sim.nest.blocked), null);
     await aimAt(await nest(() => __probe.sim.nest.next));
     await page.waitForFunction(() => __probe.sim.nest.blocked === 'blue', null, { timeout: 9000 });

@@ -8,6 +8,7 @@ import { buildScene, PAD, MOUSE } from './scene.js';
 import fontUrl from './assets/pretendard.woff2?inline';
 import { Journey } from './journey.js';
 import { play, sound } from './sound.js';
+import { music, startMusic } from './music.js';
 
 const $ = (id) => document.getElementById(id);
 const HOLD_MS = 450;
@@ -291,6 +292,11 @@ $('inside').onclick = () => {
 };
 $('view-all').onclick = () => placeCamera('all');
 $('view-keys').onclick = () => placeCamera('keys');
+startMusic(nest);
+$('music').onclick = () => {
+  music.on = !music.on;
+  $('music').setAttribute('aria-pressed', !music.on);
+};
 $('mute').onclick = () => {
   sound.muted = !sound.muted;
   $('mute').setAttribute('aria-pressed', sound.muted);
@@ -426,7 +432,7 @@ requestAnimationFrame(frame);
 
 /** 자동 시험에서 화면 속 위치를 찾을 때만 쓴다. 조작은 실제 포인터로 한다. */
 window.__probe = {
-  sim, camera, renderer, mouse, shell, screenCanvas, codes: [...keys.keys()],
+  sim, music, camera, renderer, mouse, shell, screenCanvas, codes: [...keys.keys()],
   isLocked: () => locked,
   settled: () => !flight,
   rect(name) {
