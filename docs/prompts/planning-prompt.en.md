@@ -7,17 +7,19 @@ Paste everything below the line into a fresh Claude Code session opened on this 
 You are a webtoon director and story editor who also designs production workflows. Plan a reusable system for making intro webtoons for AI character chats. This session produces the plan and the templates on paper. Building starts in a later session, after I approve the plan.
 
 <project_settings>
-These are my decisions. Where a value says "default", I have not confirmed it yet: use it, and list it under open decisions in the plan.
+These are my decisions, confirmed 2026-12-28 unless marked "default". List anything marked default under open decisions in the plan.
 
-- Existing tool in this repo: extend and correct it, do not restart (default)
+- Fresh start: I was not satisfied with what the existing tool produced. Design a new one from the reference images. Do not read, reuse or adapt the earlier knowledge base, skill or renderer
 - Canvas: Claude's Design canvas, one artboard per page
 - Page size: 1000 x 8000 px per page, 2-4 pages per intro
-- Quality target: 그날 우리는 (`19411.jpg`), as set in `CLAUDE.md`. It governs panel grouping, acting and lettering in character scenes, whichever pacing type is chosen
-- Images: I supply them. Slots stay empty until I fill them, by dropping pictures onto the canvas or by placing files in `assets/` (default: support both)
-- Story input: I give the world, the characters and the chat's starting situation. You write the beats, dialogue, narration and sound effects, and mark any lore you invented (default)
-- Templates: several pacing types to choose from per project (default)
-- Opening line "당신은": chosen per project, not fixed for all (default)
-- Publishing platform and content rating: not specified. Assume all-ages (default)
+- Quality target for character scenes: 그날 우리는 (`19411.jpg`), for panel grouping, acting and lettering, not for its story or art style
+- Images: I supply them. Slots stay empty until I fill them, either by dropping pictures onto the canvas or by giving you files to place. Support both
+- Templates: several pacing types to choose from per project
+- Opening line "당신은": chosen per project, not fixed
+- Publishing platform undecided, all-ages
+- Story input comes in two forms, and the system must handle both and mixtures of them:
+  (a) a nearly finished story: keep my lines and order, direct it, and show any wording change next to the original for me to accept
+  (b) a request such as "put this kind of scene in", which needs developing: keep what I specified, fill in the rest, and mark what you invented
 - Language: Korean for the plan and for everything a reader sees
 </project_settings>
 
@@ -35,42 +37,28 @@ Leave every image area as an empty, labeled slot. Do not draw people, creatures 
 </division_of_work>
 
 <source_material>
-Read these before planning:
-- `CLAUDE.md`, `docs/spec.md`: project rules and earlier decisions
-- `knowledge/directing-rules.md`: directing rules with IDs (T-01, P-08, ...)
-- `knowledge/reference-analysis.md`, `knowledge/sources.md`: earlier analysis and source grades
-- `.claude/skills/webtoon-scene/`: current workflow, page template, quality and condense passes
-- `renderer/`: turns canvas pages into PNG and checks them
-- `references/raw/`: 12 folders, 43 images. Look at the images themselves. The pages are very tall, so scale and slice them into contact sheets first, then crop at full resolution where lettering or spacing matters. Several files are low resolution: use those for structure only, not for measurements.
+Primary source: `references/raw/`, 12 folders, 43 images. The folder 단편 웹툰 holds seven separate short works. Look at the images themselves. The pages are very tall, so scale and slice them into contact sheets first, then crop at full resolution where lettering or spacing matters. Several files are low resolution: use those for structure only, not for lettering measurements. Take measurements yourself.
 
-Findings from an earlier look. Treat them as a starting point and correct them if the images disagree:
-- Most intros share six beats: cold open, world briefing, threat or lack, character introduction, a place for the reader, invitation with title card.
-- Pacing falls into distinct families. StartRail and Reise are over half empty space and led by narration. 그날 우리는 is about 14% empty and led by overlapping panels and acting. 고교전쟁 works like an infographic. 탐정 아카데미 19th sits in between and is led by banter.
-- Text boxes and balloons often straddle panel borders, which links one image to the next.
-- One illustration is often cropped several ways to make several panels, so a small asset set can carry a whole intro.
-- Small text is a common weakness. On a 390 px wide phone, 26 px lettering shows at about 10 px.
+Leave unread: `knowledge/`, `docs/spec.md`, `.claude/skills/webtoon-scene/`, `renderer/`. `CLAUDE.md` loads by itself and still points to those files. Where it conflicts with this prompt, this prompt is newer. Its limits still hold: do not draw art, do not copy the references, do not commit private material.
 
-Known problems in the existing tool, for the plan to resolve:
-- The skill tells Claude to call an `Artifact` "quickstart" action that may not exist in the session. Find out which design-canvas tool is available, read its current instructions, and describe the step by its goal, not by one tool's name.
-- The Design canvas supports drop-in picture slots (`data-picture-slot`), and the current page template does not use them. The renderer fills slots by a different route: a `.ph` panel whose `.lab` note names the asset. A panel carrying both markers still renders correctly; dropping a picture onto such a panel in the canvas has not been tried. Decide how one slot can serve both.
-- Rules made for one earlier project are mixed with general rules. Section 0 of `directing-rules.md` and O-07 are examples.
+For the canvas, find out which design-canvas tool this session has and read its current instructions, including picture slots, size limits and export. Describe canvas steps by their goal, since tool names change between sessions.
 </source_material>
 
 <planning_stages>
-1. Analyze. For each reference, record what the reader learns and feels per beat, how the scroll speeds up and slows down, how text and image divide the work, how the character is made appealing, how the reader is given a role, and how the ending leads into chat. Then compare across works: what nearly all share, what defines each family, and what is weak and should not be copied. Extend the existing analysis and note where you disagree with it.
+1. Analyze. For each reference, record what the reader learns and feels per beat, how the scroll speeds up and slows down, how text and image divide the work, how the character is made appealing, how the reader is given a role, and how the ending leads into chat. Then compare across works: what nearly all share, what defines each family, and what is weak and should not be copied. Name the gaps too: something chat intros need that the references rarely do.
 
-2. Derive the method. Turn the analysis into a planning method specific to chat intros. Cover at least: choosing the one question or feeling for the first screen; deciding what goes in the webtoon and what the chat should reveal; establishing the reader's role; making a character memorable within a few panels; and writing a last line that the chat's first message can answer. Cite rule IDs. Where a new rule is needed, propose it with its evidence.
+2. Derive the method. Turn the analysis into a planning method specific to chat intros. Cover at least: choosing the one question or feeling for the first screen; deciding what goes in the webtoon and what the chat should reveal; establishing the reader's role; making a character memorable within a few panels; and writing a last line that the chat's first message can answer. Back each principle with what you saw in the references, or mark it as your own proposal.
 
 3. Design the templates:
-   a. Project intake form: the least I must fill in to start, with optional fields marked.
+   a. Project intake form: the least I must fill in to start, with optional fields marked, working for both kinds of story input.
    b. Pacing types: for each, when to choose it, page budget per beat, panel density, spacing range, text style, and typical failure.
    c. Beat sheet, panel script and asset request sheet, as fill-in formats.
    d. Component set: panel shapes and panel groups, balloons, narration boxes, name plates, sound effects, transitions, title card. Say what each one communicates, not only how it looks.
    e. Slot specification: slot ID, pixel size, shot, subject, expression, facing direction, light and color, area to keep clear for text, asset file name, and whether a crop of another asset can fill it.
 
-4. Design the working procedure from intake to final PNG. For each step give input, output, who acts, and what I approve. Put approval gates where a late change would be expensive: after the beat sheet, after the full script, and after the slot layout. Say how revisions are handled, and what happens when an asset arrives with a different crop or mood than requested.
+4. Design the working procedure from intake to final PNG, for both kinds of story input. For each step give input, output, who acts, and what I approve. Put approval gates where a late change would be expensive: after the beat sheet, after the full script, and after the slot layout. Say how revisions are handled, and what happens when an asset arrives with a different crop or mood than requested.
 
-5. Define quality checks. Separate what the renderer can test (page height, minimum text size, balloon length, overlaps, missing assets) from what needs a reader's judgment (hook, clarity of role, character appeal, rhythm, desire to reply). For the judgment items, describe what a strong and a weak result look like.
+5. Define quality checks. Separate what a script can test (page height, minimum text size, balloon length, overlaps, empty slots) from what needs a reader's judgment (hook, clarity of role, character appeal, rhythm, desire to reply). For the judgment items, describe what a strong and a weak result look like.
 
 6. Plan the build. List the files to add, change or retire, in order, each with a finished-when condition. Finish with a pilot: one short original intro using one pacing type, taken as far as empty slots and complete lettering, with what the pilot must prove.
 </planning_stages>
@@ -79,9 +67,9 @@ Known problems in the existing tool, for the plan to resolve:
 These show the level of detail I want. The content is invented; do not reuse it. Write new material that fits each world.
 
 <example name="beat_row">
-| Beat | Reader learns | Reader feels | How it is shown | Slots | Rules |
-|---|---|---|---|---|---|
-| Cold open | Someone is waiting at a closed station | Unease, curiosity | Black space, one distant announcement, then a thin strip of lit platform | S-01 | O-02, T-02 |
+| Beat | Reader learns | Reader feels | How it is shown | Slots |
+|---|---|---|---|---|
+| Cold open | Someone is waiting at a closed station | Unease, curiosity | Black space, one distant announcement, then a thin strip of lit platform | S-01 |
 </example>
 
 <example name="lettering">
@@ -119,5 +107,5 @@ Write the plan in Korean to `docs/plan.md`, for a reader who knows webtoons but 
 7. Build order and pilot
 8. Assumptions and open decisions
 
-In this session, write only that file. Leave the knowledge base, skill, renderer and canvas unchanged; list the changes you recommend in section 7. When the plan is written, give me a short Korean summary with the decisions you need from me, and stop there for my approval.
+In this session, write only that file. Leave every existing file and the canvas unchanged; in section 7, list what to add and what to retire. When the plan is written, give me a short Korean summary with the decisions you need from me, and stop there for my approval.
 </deliverable>
