@@ -31,7 +31,7 @@ export async function buildScene(renderer, screenCanvas) {
   const scene = new THREE.Scene();
   scene.environment = studioEnvironment(renderer);
   scene.environmentIntensity = 1.25;
-  addLights(scene);
+  const sun = addLights(scene);
   const [material, gltf] = await Promise.all([
     makeMaterials(),
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(decodeInline(glbUrl), ''),
@@ -97,7 +97,7 @@ export async function buildScene(renderer, screenCanvas) {
   for (const [name, obj] of Object.entries(named)) if (name.startsWith('part_')) obj.traverse((o) => o.isMesh && inner.add(o.material));
   const shell = new Shell(inner, [named.tower_side, named.tower_shell, named.tower_front]);
   return {
-    scene, keys, tex, shell, named, bendCable, power,
+    scene, keys, tex, shell, named, bendCable, power, sun,
     mouse: named.mouse,
     screen: named.screen,
     leds: { caps: named.led_caps, lang: named.led_lang },

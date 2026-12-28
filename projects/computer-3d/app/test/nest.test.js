@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FAULTS, Nest, limitFor, AD_SECONDS } from '../src/nest.js';
+import { FAULTS, Nest, limitFor, AD_SECONDS, BLAST_AFTER } from '../src/nest.js';
 
 const make = (best) => { let s = 5; return new Nest(best, () => (s = (s * 16807) % 2147483647) / 2147483647); };
 const boot = (n) => { n.tick(2); assert.equal(n.phase, 'play'); };
@@ -190,4 +190,35 @@ test('켜기와 끄기 버튼은 겹치지 않고 화면 안에 있다', () => {
     assert.ok(a.x + a.w < b.x || b.x + b.w < a.x);
     for (const r of [a, b]) assert.ok(r.x >= 0 && r.y >= 50 && r.x + r.w <= 1024 && r.y + r.h <= 576);
   }
+});
+
+test('33대째를 넘으면 터지고, 등 뒤의 컴퓨터에서 34대째로 이어진다. 한 판에 한 번만 터진다', () => {
+  const n = make();
+  const events = [];
+  n.onEvent = (e) => events.push(e);
+  dive(n, BLAST_AFTER);
+  clear(n);
+  click(n, n.next);
+  assert.equal(n.phase, 'fuse');
+  n.tick(2.5);
+  assert.equal(n.phase, 'gone');
+  assert.equal(events.filter((e) => e === 'explode').length, 1);
+  n.tick(500); // 돌아보는 동안에는 과열되지 않는다
+  assert.equal(n.phase, 'gone');
+  click(n, n.beyondButton);
+  assert.equal(n.depth, 34);
+  assert.equal(n.best, 34);
+});
+test('맛보기는 33대째에서 고장 없이 시작하고 기록에 남지 않는다', () => {
+  const n = make(5);
+  n.start(true);
+  assert.equal(n.depth, 33);
+  assert.deepEqual(n.faults, []);
+  boot(n);
+  click(n, n.next);
+  n.tick(2.5);
+  click(n, n.beyondButton);
+  assert.equal(n.depth, 34);
+  assert.equal(n.best, 5);
+  assert.equal(n.found.size, 0);
 });

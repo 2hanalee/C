@@ -60,10 +60,13 @@ const UPDATE_PIXELS = 2200;
 export const AD_SECONDS = 5;
 const SHRINK_SECONDS = 28;
 
+export const BLAST_AFTER = 33; // 이 대수를 넘어가려 하면 바깥 컴퓨터까지 터진다
+const FUSE = 2.4;
+
 export const limitFor = (depth) => Math.max(50, 92 - depth * 2);
 
 export class Nest {
-  phase = 'off'; // off, boot, play, crash, result
+  phase = 'off'; // off, boot, play, crash, result, fuse(터지기 직전), gone(터진 뒤 등 뒤의 컴퓨터)
   depth = 1;
   best = 1;
   reached = 1;
@@ -82,17 +85,20 @@ export class Nest {
   }
 
   get active() { return this.phase !== 'off'; }
-  get heat() { return this.phase === 'play' ? clamp(this.time / this.limit, 0, 1) : this.phase === 'crash' ? 1 : 0; }
+  get heat() { return this.phase === 'play' ? clamp(this.time / this.limit, 0, 1) : ['crash', 'fuse'].includes(this.phase) ? 1 : 0; }
   get blocked() { return this.gate?.on ? this.gate.type : null; }
   /** 그림이 계속 움직이는 상태인지 */
   get lively() { return this.phase !== 'play' || ['bounce', 'sway', 'slip'].some((f) => this.has(f)); }
   has(fault) { return this.phase === 'play' && this.faults.includes(fault); }
 
-  start() {
+  /** practice: 33대째부터 맛보기. 기록에 남지 않는다. */
+  start(practice = false) {
+    this.practice = practice;
+    this.blasted = false;
     this.reached = 1;
     this.newRecord = false;
     this.deck = this.#shuffleDeck();
-    this.#enter(2);
+    this.#enter(practice ? BLAST_AFTER : 2);
   }
 
   stop() {
@@ -109,6 +115,13 @@ export class Nest {
       this.time = 0;
       this.version++;
     } else if (this.phase === 'play') this.#play(dt);
+    else if (this.phase === 'fuse' && this.time >= FUSE) {
+      this.phase = 'gone';
+      this.blasted = true;
+      this.cursor = { x: 300, y: 300 };
+      this.version++;
+      this.onEvent('explode');
+    }
     else if (this.phase === 'crash') {
       // 안쪽부터 하나씩 꺼진다. 깊어도 3초를 넘기지 않는다.
       const each = Math.min(POP_EACH, 2 / this.reached);
@@ -119,7 +132,7 @@ export class Nest {
   }
 
   move(dx, dy) {
-    if (this.phase === 'result') return this.#move(dx, dy);
+    if (this.phase === 'result' || this.phase === 'gone') return this.#move(dx, dy);
     if (this.phase !== 'play') return;
     if (this.blocked === 'update') this.#shake(Math.abs(dx) + Math.abs(dy));
     if (this.has('mirror')) dx = -dx;
@@ -143,12 +156,16 @@ export class Nest {
     const same = hit && this.press && hit.id === this.press.id;
     this.press = null;
     if (!same) return;
-    if (hit.id === 'next') this.#enter(this.depth + 1);
+    if (hit.id === 'next' && this.depth === BLAST_AFTER && !this.blasted) {
+      this.phase = 'fuse';
+      this.time = 0;
+      this.onEvent('fuse');
+    } else if (hit.id === 'next' || hit.id === 'beyond') this.#enter(this.depth + 1);
     else if (hit.id === 'off') {
       this.onEvent('off');
       if (this.depth <= 2) this.stop();
       else this.#enter(this.depth - 1);
-    } else if (hit.id === 'again') this.start();
+    } else if (hit.id === 'again') this.start(this.practice);
     else if (hit.id === 'close') this.stop();
     else if (hit.id === 'skip') this.#solve();
     else if (hit.popup) {
@@ -193,6 +210,8 @@ export class Nest {
     return [{ id: 'again', x: 262, y: 402, w: 260, h: 84 }, { id: 'close', x: 552, y: 402, w: 210, h: 84 }];
   }
 
+  get beyondButton() { return { id: 'beyond', x: 312, y: 390, w: 400, h: 96 }; }
+
   get skipButton() { return { id: 'skip', x: 700, y: 446, w: 290, h: 84 }; }
 
   static popupButton(p) { return { x: p.x + p.w - 156, y: p.y + p.h - 78, w: 136, h: 58 }; }
@@ -229,15 +248,15 @@ export class Nest {
     this.phase = 'boot';
     this.time = 0;
     this.limit = limitFor(depth);
-    this.faults = this.#pickFaults(depth);
+    this.faults = this.practice && depth <= BLAST_AFTER ? [] : this.#pickFaults(depth);
     this.fresh = this.faults.filter((f) => !this.found.has(f));
-    for (const f of this.faults) this.found.add(f);
+    if (!this.practice) for (const f of this.faults) this.found.add(f);
     this.queue = [];
     this.slide = { x: 0, y: 0 };
     this.press = null;
     this.cursor = { x: 512, y: 300 };
     if (depth > this.reached) this.reached = depth;
-    if (depth > this.best) { this.best = depth; this.newRecord = true; }
+    if (depth > this.best && !this.practice) { this.best = depth; this.newRecord = true; }
 
     const uses = (f) => this.faults.includes(f);
     const left = this.random() < 0.5;
@@ -371,6 +390,7 @@ export class Nest {
     const c = this.cursor;
     const at = (list) => list.find((b) => inside(c, b)) ?? null;
     if (this.phase === 'result') return at(this.resultButtons);
+    if (this.phase === 'gone') return at([this.beyondButton]);
     if (this.phase !== 'play') return null;
     if (this.blocked === 'ad') return this.gate.since >= AD_SECONDS ? at([this.skipButton]) : null;
     if (this.blocked === 'captcha') return at(this.gate.tiles);

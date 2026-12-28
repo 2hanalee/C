@@ -149,6 +149,7 @@ export function addLights(scene) {
   sun.shadow.normalBias = 0.35;
   sun.shadow.radius = 7;
   scene.add(sun, sun.target);
+  return sun;
 }
 
 /** 흰 바닥: 구워 둔 접촉 그림자 + 실시간 그림자 */
