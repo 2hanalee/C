@@ -71,8 +71,8 @@ for (const [n, file] of files.entries()) {
   }
   // 연출 경고 (guide/directing.md)
   const say2 = seen.texts.filter((t) => t.kind === 'talk' || t.kind === 'tell').sort((a, b) => a.y - b.y);
-  if (say2.length < 8) warnings.push(`${where}: 대사와 나레이션이 ${say2.length}개입니다. 추천작은 한 장에 9~12개입니다. 말하지 않고 넘어간 정보가 없는지 봅니다.`);
-  for (let i = 0; i + 4 < say2.length; i++) if (say2[i + 4].b - say2[i].y < 2000) { warnings.push(`${where}: 폰 한 화면에 글이 5개 이상입니다. ${say(say2[i])}부터`); break; }
+  if (say2.length < 6) warnings.push(`${where}: 대사와 나레이션이 ${say2.length}개입니다. 펼친 장도 6개쯤은 됩니다. 말하지 않고 넘어간 정보가 없는지 봅니다.`);
+  for (let i = 0; i + 3 < say2.length; i++) if (say2[i + 3].b - say2[i].y < 2000) { warnings.push(`${where}: 폰 한 화면에 말이 4개 이상 몰렸습니다. 간격을 벌리거나 장을 늘립니다. ${say(say2[i])}부터`); break; }
   const side = (t) => { const c = (t.x + t.r) / 2; return c < 440 ? '왼쪽' : c > 560 ? '오른쪽' : ''; };
   for (let i = 0; i + 2 < say2.length; i++) if (side(say2[i]) && side(say2[i]) === side(say2[i + 1]) && side(say2[i]) === side(say2[i + 2])) { warnings.push(`${where}: 글이 ${side(say2[i])}에 세 번 이어집니다. ${say(say2[i])}부터`); break; }
   const gaps = []; let from = -1;
@@ -84,9 +84,11 @@ for (const [n, file] of files.entries()) {
 }
 if (shots) { // 폰 화면(390×844) 단위로 자른 모음. 왼쪽 위부터 읽는다.
   const total = files.length * 8000 * 0.39, frames = Math.ceil(total / 844);
-  const strip = pictures.map((b) => `<img src="data:image/png;base64,${b.toString('base64')}" style="display:block;width:390px">`).join('');
+  const urls = pictures.map((b) => `data:image/png;base64,${b.toString('base64')}`);
+  const near = (i) => urls.map((u, k) => ({ u, top: k * 3120 - i * 844 })).filter(({ top }) => top < 844 && top + 3120 > 0) // 그 화면에 걸친 장만 넣는다
+    .map(({ u, top }) => `<img src="${u}" style="position:absolute;left:0;top:${top}px;width:390px">`).join('');
   await tab.setViewportSize({ width: 6 * 410, height: Math.ceil(frames / 6) * 864 });
-  await tab.setContent(`<body style="margin:0;background:#c33;display:grid;grid-template-columns:repeat(6,390px);gap:20px">${Array.from({ length: frames }, (_, i) => `<div style="width:390px;height:844px;overflow:hidden"><div style="margin-top:${-844 * i}px">${strip}</div></div>`).join('')}</body>`);
+  await tab.setContent(`<body style="margin:0;background:#c33;display:grid;grid-template-columns:repeat(6,390px);gap:20px">${Array.from({ length: frames }, (_, i) => `<div style="position:relative;width:390px;height:844px;overflow:hidden">${near(i)}</div>`).join('')}</body>`);
   await tab.screenshot({ path: path.join(shots, 'phone.png') });
 }
 await browser.close();
@@ -98,7 +100,7 @@ if (fs.existsSync(list)) {
   for (const id of Object.keys(ids)) if (!asked.has(id)) errors.push(`${id}가 에셋 요청표에 없습니다.`);
   for (const id of asked) if (!ids[id]) errors.push(`요청표의 ${id}가 웹툰에 없습니다.`);
 }
-if (files.length < 2 || files.length > 4) warnings.push(`분량이 ${files.length}장입니다. 기본은 2~4장입니다.`);
+if (files.length < 2) warnings.push(`분량이 ${files.length}장입니다. 2장부터입니다.`);
 if (totals.big > 3) warnings.push(`큰 한마디가 ${totals.big}번입니다. 3번까지가 좋습니다.`);
 if (fontsMissing) warnings.push('웹 글꼴을 불러오지 못했습니다. 줄 너비가 실제와 다를 수 있습니다.');
 if (totals.tallest < 1400) warnings.push(`가장 큰 컷이 ${Math.round(totals.tallest)}px입니다. 1,400px 넘는 보여주기 컷을 한 번은 둡니다.`);
