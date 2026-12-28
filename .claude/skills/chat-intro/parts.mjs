@@ -161,7 +161,7 @@ export function sheet({ name: label, file, on, w = 1600, h, title: head, blocks 
   const cell = 'padding: 14px 16px; border: 1px solid #b9bfc4; text-align: left; vertical-align: top';
   const body = blocks.map((b) => typeof b === 'string'
     ? (b.startsWith('## ') ? `<h2 style="margin: 28px 0 0; font-size: 32px; line-height: 1.4">${esc(b.slice(3))}</h2>` : `<p style="margin: 0; font-size: 24px; line-height: 1.6">${esc(b)}</p>`)
-    : `<table style="width: 100%; border-collapse: collapse; font-size: 22px; line-height: 1.5; word-break: keep-all"><thead><tr>${b[0].map((c) => `<th style="${cell}; background: #e8ecee">${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.slice(1).map((row) => `<tr>${row.map((c, i) => `<td style="${cell}${i ? '' : '; white-space: nowrap'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('\n');
+    : `<table style="width: 100%; border-collapse: collapse; font-size: 22px; line-height: 1.5; word-break: keep-all"><thead><tr>${b[0].map((c) => `<th style="${cell}; background: #e8ecee">${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.slice(1).map((row) => `<tr>${row.map((c, i) => `<td style="${cell}${i ? '' : '; white-space: nowrap'}">${i ? esc(c).replace(/S-\d+\w?/g, '<span style="white-space: nowrap">$&</span>') : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('\n');
   const html = page({ name: label, sky: [[0, '#fff']], w, h, parts: [`<div style="padding: 64px; display: flex; flex-direction: column; gap: 20px; font-family: ${FONTS.talk}; color: #15191c"><h1 style="margin: 0; font-size: 48px; line-height: 1.3">${esc(head)}</h1>`, body, '</div>'] });
   return { name: label, file, on, w, h, html };
 }

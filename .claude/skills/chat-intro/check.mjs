@@ -71,6 +71,7 @@ for (const [n, file] of files.entries()) {
   }
   // 연출 경고 (guide/directing.md)
   const say2 = seen.texts.filter((t) => t.kind === 'talk' || t.kind === 'tell').sort((a, b) => a.y - b.y);
+  if (say2.length < 8) warnings.push(`${where}: 대사와 나레이션이 ${say2.length}개입니다. 추천작은 한 장에 9~12개입니다. 말하지 않고 넘어간 정보가 없는지 봅니다.`);
   for (let i = 0; i + 4 < say2.length; i++) if (say2[i + 4].b - say2[i].y < 2000) { warnings.push(`${where}: 폰 한 화면에 글이 5개 이상입니다. ${say(say2[i])}부터`); break; }
   const side = (t) => { const c = (t.x + t.r) / 2; return c < 440 ? '왼쪽' : c > 560 ? '오른쪽' : ''; };
   for (let i = 0; i + 2 < say2.length; i++) if (side(say2[i]) && side(say2[i]) === side(say2[i + 1]) && side(say2[i]) === side(say2[i + 2])) { warnings.push(`${where}: 글이 ${side(say2[i])}에 세 번 이어집니다. ${say(say2[i])}부터`); break; }
