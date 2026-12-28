@@ -1,6 +1,6 @@
 # AI 캐릭터 채팅 도입부 웹툰 툴 기획서
 
-작성일 2026-12-28 · 상태: **승인 대기** · 실행한 프롬프트: `docs/prompts/planning-prompt.en.md`
+작성일 2026-12-28 · 상태: **제작 완료, 시범 작품 확인 대기** · 실행한 프롬프트: `docs/prompts/planning-prompt.en.md`
 
 예전 분석 문서, 규칙집, 스킬, 렌더러는 근거로 쓰지 않았다. `references/raw/`의 이미지 43장을 새로 보고 새로 쟀다.
 근거 표시: **[측정]** 스크립트로 잰 값 · **[관찰]** 눈으로 본 것(개수와 위치는 근삿값) · **[추정]** 해석 · **[제안]** 레퍼런스에 없는 내 의견
@@ -359,7 +359,7 @@
 | 2 | `.claude/skills/chat-intro/SKILL.md` | 5절의 순서와 승인 지점이 있고, 원고형과 요청형을 모두 다룬다 |
 | 3 | `.claude/skills/chat-intro/guide/` 기획법, 호흡 유형, 부품 | 3절과 4절의 내용이 작업 중에 찾아 쓰기 쉽게 나뉜다 |
 | 4 | `.claude/skills/chat-intro/templates/` 신청서, 구성표, 대본, 요청표 | 복사해서 바로 채울 수 있다 |
-| 5 | `.claude/skills/chat-intro/templates/page.dc.html` | 4f의 부품이 모두 있고, 빈칸이 그림을 받을 수 있다 |
+| 5 | `.claude/skills/chat-intro/parts.mjs` | 4f의 부품이 모두 있고, 빈칸이 그림을 받을 수 있다 |
 | 6 | `.claude/skills/chat-intro/check.mjs` | 6절의 스크립트 항목을 검사하고, 일부러 틀린 견본에서 모두 잡아낸다 |
 
 ### 치울 것
