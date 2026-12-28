@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "model": "${PYTHON:-python3} model/art.py && ${PYTHON:-python3} model/build.py && node model/pack.mjs",
-    "test": "node --test test/hangul.test.js",
+    "test": "node --test test/*.test.js",
     "e2e": "node test/e2e.mjs"
   },
   "dependencies": {

@@ -25,5 +25,11 @@ export const play = {
   bump: () => tone(95, 42, 0.24, 0.6),
   lift: () => tone(240, 760, 0.2, 0.2),
   drop: () => tone(180, 60, 0.12, 0.4),
+  boot: () => { tone(330, 330, 0.16, 0.12); setTimeout(() => tone(494, 660, 0.35, 0.12), 150); },
+  flee: () => tone(500, 1500, 0.16, 0.16),
+  close: () => tone(620, 420, 0.09, 0.14),
+  error: () => { tone(220, 200, 0.16, 0.14, 'square'); setTimeout(() => tone(165, 150, 0.26, 0.14, 'square'), 170); },
+  crash: () => tone(700, 40, 0.9, 0.22, 'sawtooth'),
+  pop: () => tone(260, 70, 0.12, 0.2, 'square'),
   done: () => { tone(523, 523, 0.18, 0.15); setTimeout(() => tone(784, 784, 0.3, 0.15), 130); },
 };

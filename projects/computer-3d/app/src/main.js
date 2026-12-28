@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sim, SCREEN } from './sim.js';
+import { nestStamp } from './nestScreen.js';
 import { drawScreen } from './screen.js';
 import { buildScene, PAD, MOUSE } from './scene.js';
 import fontUrl from './assets/pretendard.woff2?inline';
@@ -233,7 +234,25 @@ function hint(id, text) {
   toast(text);
 }
 
+// ── 컴퓨터 속 컴퓨터 ─────────────────────────────────
+const { nest } = sim;
+const RECORD = 'computer-in-computer-best';
+try { nest.best = Math.max(1, Math.trunc(Number(localStorage.getItem(RECORD))) || 1); } catch { /* 저장을 막은 브라우저에서는 이번 방문만 기록한다 */ }
+nest.onEvent = (name) => {
+  ({ fixed: play.done, off: play.drop }[name] ?? play[name])();
+  if (name === 'boot') {
+    if (nest.newRecord) try { localStorage.setItem(RECORD, nest.best); } catch { /* 위와 같다 */ }
+    hint('nest', '흰 ‘컴퓨터 켜기’ 버튼을 누르면 더 깊이 들어가요. 뜨거워지기 전에요!');
+  }
+  refresh();
+};
+$('nest-exit').onclick = () => { nest.stop(); refresh(); };
+
 function refresh() {
+  $('depth').hidden = !nest.active && nest.best < 2;
+  $('depth-now').hidden = $('nest-exit').hidden = !nest.active;
+  $('depth-now').textContent = `지금 ${nest.phase === 'result' ? nest.reached : nest.depth}대째`;
+  $('depth-best').textContent = `컴퓨터 속 컴퓨터 최고 ${nest.best}대째`;
   for (const [name, done] of Object.entries(sim.done)) {
     const li = $(`task-${name}`);
     if (done && !li.classList.contains('done')) {
@@ -305,6 +324,14 @@ const leftRest = leftButton.position.y;
 const mouseLook = looks(leftButton.material, { hover: ['#2f6fed', 0.3], locked: ['#2f6fed', 1.1] });
 const led = (obj, on) => obj.traverse((o) => { if (o.isMesh) o.material.emissiveIntensity = on ? 1.8 : 0.05; });
 
+// 본체 전원 불빛이 온도를 따라 파랑에서 빨강으로 바뀐다
+let glowing = 0;
+const [COOL, HOT] = [new THREE.Color('#59d5ff'), new THREE.Color('#ff2a12')];
+function powerGlow(heat) {
+  glowing = heat;
+  named.led_tower.traverse((o) => { if (o.isMesh) o.material.emissive.lerpColors(COOL, HOT, heat); });
+}
+
 const heldKeys = () => new Set([
   gesture?.kind === 'key' && gesture.mesh.userData.code,
   sim.shift && 'ShiftLeft', sim.shift && 'ShiftRight', sim.ctrl && 'ControlLeft', sim.caps && 'CapsLock',
@@ -317,6 +344,7 @@ function frame(now) {
   // 느린 기기에서도 같은 시간에 끝나도록 지난 시간으로 움직임을 정한다
   const dt = Math.min(0.25, (now - before) / 1000);
   before = now;
+  nest.tick(dt);
   const pull = (rate) => 1 - Math.exp(-dt * rate);
   if (flight) {
     camera.position.lerp(flight.position, pull(9));
@@ -357,10 +385,11 @@ function frame(now) {
   ease(mouse, PAD_TOP + (lifted ? LIFT_HEIGHT : 0), 17);
 
   const caretOn = now % 1000 < 550;
-  const stamp = `${sim.version}|${caretOn}`;
+  const stamp = nest.active ? nestStamp(nest, now) : `${sim.version}|${nest.version}|${caretOn}`;
+  if (nest.heat !== glowing) powerGlow(nest.heat);
   if (stamp !== drawn) {
     drawn = stamp;
-    drawScreen(g2d, sim, caretOn);
+    drawScreen(g2d, sim, caretOn, now);
     tex.needsUpdate = true;
   }
   // 달라진 것이 있을 때만 그린다. 가만히 두면 커서가 깜빡일 때만 다시 그린다.
@@ -383,7 +412,7 @@ requestAnimationFrame(frame);
 
 /** 자동 시험에서 화면 속 위치를 찾을 때만 쓴다. 조작은 실제 포인터로 한다. */
 window.__probe = {
-  sim, camera, renderer, mouse, shell, codes: [...keys.keys()],
+  sim, camera, renderer, mouse, shell, screenCanvas, codes: [...keys.keys()],
   isLocked: () => locked,
   settled: () => !flight,
   rect(name) {

@@ -1,4 +1,5 @@
 // 모델 모니터에 보이는 화면을 캔버스에 그린다.
+import { drawNest, tinyComputer } from './nestScreen.js';
 import { SCREEN, TITLE_H, inside } from './sim.js';
 
 const FONT = 'Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -47,7 +48,8 @@ function drawWallpaper() {
   }
 }
 
-export function drawScreen(g, sim, caretOn) {
+export function drawScreen(g, sim, caretOn, now) {
+  if (sim.nest.active) return drawNest(g, sim.nest, now);
   if (!wallpaper) drawWallpaper();
   g.drawImage(wallpaper, 0, 0, SCREEN.w, SCREEN.h);
   const { win, goal, cursor } = sim;
@@ -68,6 +70,19 @@ export function drawScreen(g, sim, caretOn) {
     g.textAlign = 'right';
     g.fillText('창을 여기로', goal.x + win.w - 20, goal.y + win.h - 26);
   }
+
+  const { icon } = sim;
+  if (sim.pressedButton === 'nest' || inside(cursor, icon)) rounded(g, icon, 10, 'rgba(255,255,255,.28)');
+  tinyComputer(g, icon.x + 33, icon.y + 10, 1.4, '#c08a2c');
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.7)';
+  g.shadowBlur = 6;
+  g.fillStyle = '#fff';
+  g.font = `600 23px ${FONT}`;
+  g.textAlign = 'center';
+  g.fillText('컴퓨터 속', icon.x + icon.w / 2, icon.y + 94);
+  g.fillText('컴퓨터', icon.x + icon.w / 2, icon.y + 118);
+  g.restore();
 
   // 작업 표시줄
   g.fillStyle = 'rgba(14,20,30,.82)';

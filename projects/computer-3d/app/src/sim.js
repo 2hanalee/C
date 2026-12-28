@@ -1,6 +1,7 @@
 // 모델 컴퓨터의 상태. 3D 화면과 모니터는 여기서 읽기만 한다.
 import { HangulComposer } from './hangul.js';
 import { KEYS } from './layout.js';
+import { Nest } from './nest.js';
 
 export const SCREEN = { w: 1024, h: 576 };
 const TITLE_H = 44;
@@ -20,6 +21,8 @@ export class Sim {
   drag = null;
   pressedButton = null;
   lastClick = null;
+  icon = { x: 850, y: 36, w: 150, h: 130 }; // 바탕화면의 '컴퓨터 속 컴퓨터'
+  nest = new Nest();
   stats = { keys: 0, lifts: 0 };
   done = { type: false, move: false, clear: false };
   version = 0;
@@ -40,6 +43,7 @@ export class Sim {
 
   /** 입력이 CPU까지 도착해 글자로 바뀌는 순간 */
   apply({ code, shift, ctrl }) {
+    if (this.nest.key(code)) return;
     this.version++;
     const key = KEYS.get(code);
     if (code === 'Lang') {
@@ -76,6 +80,7 @@ export class Sim {
   }
 
   moveCursor(dx, dy) {
+    if (this.nest.active) return this.nest.move(dx, dy);
     this.version++;
     const c = this.cursor;
     c.x = clamp(c.x + dx, 0, SCREEN.w - 1);
@@ -87,14 +92,17 @@ export class Sim {
   }
 
   buttonDown() {
+    if (this.nest.active) return this.nest.down();
     this.version++;
     const c = this.cursor;
     this.lastClick = { ...c };
     if (inside(c, this.clearButton)) this.pressedButton = 'clear';
     else if (inside(c, { ...this.win, h: TITLE_H })) this.drag = { x: c.x - this.win.x, y: c.y - this.win.y };
+    else if (!inside(c, this.win) && inside(c, this.icon)) this.pressedButton = 'nest';
   }
 
   buttonUp() {
+    if (this.nest.active) return this.nest.up();
     this.version++;
     if (this.pressedButton === 'clear' && inside(this.cursor, this.clearButton)) {
       if (this.preview.text) this.done.clear = true;
@@ -106,7 +114,9 @@ export class Sim {
       Object.assign(this.win, this.goal);
       this.done.move = true;
     }
+    const open = this.pressedButton === 'nest' && inside(this.cursor, this.icon);
     this.pressedButton = this.drag = null;
+    if (open) this.nest.start();
   }
 
   #put(str) {

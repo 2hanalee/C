@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한 글자의 여행 시제품</title>
-<meta name="claude:search" content="흰 스튜디오에 놓인 검은 데스크톱 컴퓨터의 3D 조작 시제품. 검은 데스크톱 컴퓨터가 흰 스튜디오에 놓여 있다. 화면 속 3D 키보드의 키를 마우스로 하나씩 눌러 글자를 치고, 3D 마우스를 패드 위에서 밀어 모델 컴퓨터의 커서를 움직인다. 누른 키의 신호가 부품을 지나 모니터까지 가는 길이 보인다.">
+<meta name="claude:search" content="흰 스튜디오에 놓인 검은 데스크톱 컴퓨터의 3D 조작 시제품. 화면 속 3D 키보드의 키를 마우스로 하나씩 눌러 글자를 치고, 3D 마우스를 패드 위에서 밀어 모델 컴퓨터의 커서를 움직인다. 누른 키의 신호가 부품을 지나 모니터까지 가는 길이 보인다. 모델 컴퓨터 안에서 컴퓨터를 켜고 또 켜며 고장을 견디고, 몇 대째까지 갔는지 겨루는 장난 게임도 있다.">
 <style>
 :root{color-scheme:light;--ink:#1b1a18;--blue:#1f5fe0;--paper:#ffffff;--ground:#eceded}
 *{box-sizing:border-box;min-width:0}
@@ -30,6 +30,9 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #lift{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
 #lift:hover{background:#16269e}
 #tag{padding:3px 10px;border-radius:5px;background:var(--blue);color:#fff;font-weight:700;pointer-events:none}
+#depth{position:absolute;left:16px;top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px;background:var(--paper);border-radius:8px;font-variant-numeric:tabular-nums}
+#depth strong{font-size:20px}
+#depth:not([hidden])~#toast{top:84px}
 #toast{left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:6px;pointer-events:none;font-size:18px;white-space:normal;width:max-content;max-width:calc(100% - 32px)}
 #help{position:absolute;right:16px;bottom:16px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:8px;padding:16px 20px}
 #help h2{font-size:18px;margin:0 0 8px}
@@ -51,6 +54,7 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 </header>
 <main id="stage">
   <p id="loading">컴퓨터를 꺼내는 중이에요…</p>
+  <div id="depth" hidden><strong id="depth-now"></strong><span id="depth-best"></span><button id="nest-exit">처음 컴퓨터로 나가기</button></div>
   <button id="lift" hidden>들기</button>
   <div id="tag" hidden></div>
   <div id="toast" role="status" hidden></div>
@@ -60,6 +64,7 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
       <dt>글자 치기</dt><dd>3D 키를 하나씩 눌러요. Shift와 Ctrl은 누르면 걸렸다가 다음 키에서 풀려요.</dd>
       <dt>커서 움직이기</dt><dd>3D 마우스의 뒤쪽 몸통을 잡고 밀어요. 패드 끝에 닿으면 ‘들기’를 누르고 마우스를 옮겨요.</dd>
       <dt>클릭과 드래그</dt><dd>3D 마우스의 왼쪽 버튼을 눌러요. 길게 누르면 버튼이 고정돼서, 그대로 밀면 창을 끌 수 있어요. 다시 누르면 풀려요.</dd>
+      <dt>컴퓨터 속 컴퓨터</dt><dd>모니터 오른쪽 위 그림을 3D 마우스로 눌러요. 켤 때마다 고장이 하나씩 생기고, 온도가 끝까지 오르면 전부 꺼져요. 몇 대째까지 갔는지는 이 브라우저에 남아요.</dd>
       <dt>둘러보기</dt><dd>빈 곳을 끌면 돌고, 휠을 굴리면 확대돼요.</dd>
     </dl>
     <button id="help-close">닫기</button>

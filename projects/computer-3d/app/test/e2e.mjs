@@ -23,7 +23,7 @@ const rect = (page, name) => page.evaluate((n) => __probe.rect(n), name);
 const center = async (page, name) => { const r = await rect(page, name); return [r.x + r.w / 2, r.y + r.h / 2]; };
 const state = (page) => page.evaluate(() => {
   const { sim, mouse } = __probe;
-  return { text: sim.preview.text, cursor: { ...sim.cursor }, win: { ...sim.win }, done: { ...sim.done }, stats: { ...sim.stats }, shift: sim.shift, mouse: mouse.position.toArray(), locked: __probe.isLocked() };
+  return { text: sim.preview.text, cursor: { ...(sim.nest.active ? sim.nest : sim).cursor }, win: { ...sim.win }, done: { ...sim.done }, stats: { ...sim.stats }, shift: sim.shift, mouse: mouse.position.toArray(), locked: __probe.isLocked() };
 });
 const cam = (page) => page.evaluate(() => __probe.camera.position.toArray().map((n) => +n.toFixed(3)));
 const press = async (page, ...codes) => { for (const c of codes) await page.mouse.click(...await center(page, c), { delay: 20 }); };
@@ -108,6 +108,29 @@ const tests = {
     assert.ok(s.stats.lifts > 0, '들기를 한 번 이상 써야 한다');
     console.log(`   마우스 들기 ${s.stats.lifts}번`);
     await shot(page, 'moved');
+  },
+  async '컴퓨터 속 컴퓨터에 들어가서 버튼을 누르고, 과열되면 기록이 남는다'(context) {
+    const page = await open(context);
+    await page.locator('#fast').click();
+    const aimAt = async (r) => { await cursorTo(page, r.x + r.w / 2, r.y + r.h / 2); await press(page, 'left'); };
+    const nest = (f) => page.evaluate(f);
+    const depth = (d) => page.waitForFunction((n) => __probe.sim.nest.depth === n && __probe.sim.nest.phase === 'play', d, { timeout: 8000 });
+    await aimAt(await nest(() => __probe.sim.icon));
+    await depth(2);
+    await aimAt(await nest(() => __probe.sim.nest.next));
+    await depth(3);
+    await aimAt(await nest(() => __probe.sim.nest.next));
+    await page.waitForFunction(() => __probe.sim.nest.blue === 'on', null, { timeout: 9000 });
+    await shot(page, 'nest-blue');
+    await press(page, await nest(() => __probe.sim.nest.blueKey));
+    assert.equal(await nest(() => __probe.sim.nest.blue), 'fixed');
+    await nest(() => { __probe.sim.nest.time = __probe.sim.nest.limit; }); // 기다리는 시간만 건너뛴다
+    await page.waitForFunction(() => __probe.sim.nest.phase === 'result', null, { timeout: 9000 });
+    assert.match(await page.locator('#depth-best').textContent(), /4대째/);
+    assert.equal(await nest(() => __probe.sim.preview.text), '');
+    await page.reload();
+    await page.waitForFunction(() => window.__probe);
+    assert.match(await page.locator('#depth-best').textContent(), /4대째/);
   },
   async '패드 끝에서 들고 옮기는 동안 커서는 움직이지 않는다'(context) {
     const page = await open(context);
