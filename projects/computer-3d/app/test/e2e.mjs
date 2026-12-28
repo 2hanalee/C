@@ -47,7 +47,7 @@ async function cursorTo(page, x, y) {
       continue;
     }
     const [mx, my] = await center(page, 'body');
-    const step = (d, k) => Math.max(-60, Math.min(60, (d / 40) * k));
+    const step = (d, k) => Math.max(-60, Math.min(60, (d / 55) * k));
     await page.mouse.move(mx, my);
     await page.mouse.down();
     await page.mouse.move(mx + step(dx, 13), my + step(dy, 10), { steps: 5 });
@@ -115,7 +115,17 @@ const tests = {
     const aimAt = async (r) => { await cursorTo(page, r.x + r.w / 2, r.y + r.h / 2); await press(page, 'left'); };
     const nest = (f) => page.evaluate(f);
     const depth = (d) => page.waitForFunction((n) => __probe.sim.nest.depth === n && __probe.sim.nest.phase === 'play', d, { timeout: 8000 });
-    await aimAt(await nest(() => __probe.sim.icon));
+    // 처음 자리에서 들기 없이 한 번에 밀어도 그림에 닿아야 한다
+    const [bx, by] = await center(page, 'body');
+    await page.mouse.move(bx, by);
+    await page.mouse.down();
+    await page.mouse.move(bx + 95, by - 250, { steps: 10 });
+    assert.equal(await page.locator('#lift').isVisible(), true);
+    assert.match(await page.locator('#toast').textContent(), /들기/);
+    await page.mouse.up();
+    const [{ cursor }, icon] = [await state(page), await nest(() => __probe.sim.icon)];
+    assert.ok(cursor.x > icon.x && cursor.x < icon.x + icon.w && cursor.y > icon.y && cursor.y < icon.y + icon.h, JSON.stringify(cursor));
+    await press(page, 'left');
     await depth(2);
     await aimAt(await nest(() => __probe.sim.nest.next));
     await depth(3);

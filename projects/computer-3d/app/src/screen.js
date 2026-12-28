@@ -73,7 +73,7 @@ export function drawScreen(g, sim, caretOn, now) {
 
   const { icon } = sim;
   if (sim.pressedButton === 'nest' || inside(cursor, icon)) rounded(g, icon, 10, 'rgba(255,255,255,.28)');
-  tinyComputer(g, icon.x + 33, icon.y + 10, 1.4, '#c08a2c');
+  tinyComputer(g, icon.x + 37, icon.y + 10, 1.4, '#c08a2c');
   g.save();
   g.shadowColor = 'rgba(0,0,0,.7)';
   g.shadowBlur = 6;

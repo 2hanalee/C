@@ -15,13 +15,13 @@ export class Sim {
   shift = false;
   ctrl = false;
   composer = new HangulComposer();
-  cursor = { x: 640, y: 420 };
+  cursor = { x: 700, y: 300 }; // 패드 안에서만 밀어도 바탕화면 그림에 닿는 자리
   win = { x: 56, y: 60, w: 560, h: 330 };
   goal = { x: 440, y: 206 };
   drag = null;
   pressedButton = null;
   lastClick = null;
-  icon = { x: 850, y: 36, w: 150, h: 130 }; // 바탕화면의 '컴퓨터 속 컴퓨터'
+  icon = { x: 866, y: 36, w: 158, h: 130 }; // 바탕화면의 '컴퓨터 속 컴퓨터'
   nest = new Nest();
   stats = { keys: 0, lifts: 0 };
   done = { type: false, move: false, clear: false };

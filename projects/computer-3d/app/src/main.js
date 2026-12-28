@@ -10,7 +10,7 @@ import { play, sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const HOLD_MS = 450;
-const GAIN = 40; // 마우스를 1cm 밀 때 모델 커서가 움직이는 픽셀
+const GAIN = 55; // 마우스를 1cm 밀 때 모델 커서가 움직이는 픽셀
 const LIFT_HEIGHT = 3;
 const PAD_TOP = 0.3;
 
@@ -187,7 +187,10 @@ function pushMouse(e) {
   mouse.position.x = x;
   mouse.position.z = z;
   const edge = Math.abs(x - PAD.x) >= limX - 0.01 || Math.abs(z - PAD.z) >= limZ - 0.01;
-  if (edge && !atEdge && !lifted) play.bump();
+  if (edge && !atEdge && !lifted) {
+    play.bump();
+    if (!sim.stats.lifts) toast('패드 끝이에요. 손을 떼고 파란 ‘들기’를 누른 뒤 마우스를 가운데로 옮기면 더 갈 수 있어요');
+  }
   atEdge = edge;
 }
 
@@ -397,7 +400,8 @@ function frame(now) {
   if (moving || pose !== lastPose) renderer.render(scene, camera);
   lastPose = pose;
 
-  $('lift').hidden = !atEdge || lifted || gesture?.kind === 'mouse-body';
+  $('lift').hidden = !atEdge || lifted; // 미는 중에도 보여야 다음에 할 일을 안다
+  $('lift').style.pointerEvents = gesture ? 'none' : '';
   if (!$('lift').hidden) pin($('lift'), mouse.position, 50, -84);
   $('tag').hidden = !journey.label;
   if (journey.label) {
