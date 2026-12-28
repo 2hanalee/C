@@ -17,17 +17,17 @@ const list = (...ids) => sheet({ name: '요청표', file: 'Assets.dc.html', on: 
 
 const good = run([
   { name: '1장', sky, parts: [talk({ text: '첫마디', y: 300 }), panel({ id: 'S-01', y: 1000, h: 800, slant: [60, 0, 60, 0] }), panel({ id: 'S-02', y: 2000, h: 700, fade: true }),
-    ...['round', 'burst', 'dark', 'faint', 'whisper', 'cloud'].map((shape, i) => talk({ text: '세 줄까지 / 담기는 / 풍선', y: 3000 + i * 420, x: i % 2 ? 560 : 120, shape, tail: i % 2 ? 'bl' : 'br' }))] },
+    ...['round', 'burst', 'dark', 'faint', 'whisper', 'plate'].map((shape, i) => talk({ text: '세 줄까지 / 담기는 / 풍선', y: 3000 + i * 420, x: i % 2 ? 560 : 120, shape, tail: i % 2 ? 'bl' : 'br' }))] },
   { name: '2장', sky, parts: [name({ of: '소속', who: '이름', y: 200 }), sfx({ text: '쾅', y: 700 }), big({ text: '한마디', y: 1200 }), tell({ text: '상자', y: 1700 }), prop({ html: '<div style="font-size: 32px">표지</div>', y: 2200, w: 300, h: 100 }), title({ text: '제목', sub: '부제', y: 6500 }), title({ logo: 300, sub: '부제', y: 7300 })] },
   list('S-01', 'S-02')]);
 
 const bad = run([
   { name: '1장', sky, h: 7900, parts: [panel({ id: 'S-01', y: 1500, h: 500 }), tell({ text: '첫 글이 늦다', y: 1600 }), talk({ text: '작은 글', y: 2300, size: 24 }), talk({ text: '한 / 두 / 세 / 네', y: 2700 }),
     talk({ text: '한 줄에 열네 글자를 넘기면 안 된다', y: 3300 }), tell({ text: '가려질 글', y: 3800 }), panel({ id: 'S-02', y: 3780, h: 300 }), big({ text: '밖으로 나가는 글', y: 4600, x: 700 }), prop({ html: '<div style="font-size: 20px">잔글씨</div>', y: 5200, w: 200, h: 60 })] },
-  { name: '2장', sky, parts: [panel({ id: 'S-02', y: 100, h: 300 }), panel({ id: 'S-03', y: 7800, h: 400 })] },
+  { name: '2장', sky, parts: [panel({ id: 'S-02', y: 100, h: 300 }), panel({ id: 'S-03', y: 7800, h: 400 }), ...[0, 1, 2, 3, 4].map((i) => talk({ text: '왼쪽', y: 1000 + i * 300, x: 60 }))] },
   list('S-01', 'S-02', 'S-09')]);
 
-const want = ['크기가 1000×7900', '첫 1,000px', '24px', '4줄', '14자', '가려질 글" 위에 S-02', '장 밖으로', '소품 글자가 20px', 'S-02가 2번', 'S-03 부품이 장 경계', 'S-03가 에셋 요청표에 없', '요청표의 S-09'];
+const want = ['크기가 1000×7900', '첫 1,000px', '24px', '4줄', '14자', '가려질 글" 위에 S-02', '장 밖으로', '소품 글자가 20px', 'S-02가 2번', 'S-03 부품이 장 경계', 'S-03가 에셋 요청표에 없', '요청표의 S-09', '글이 5개 이상', '왼쪽에 세 번', '네 번 이어집니다', '보여주기 컷'];
 const missed = want.filter((w) => !bad.out.includes(w));
 const ok = good.code === 0 && bad.code === 1 && !missed.length;
 if (!ok) console.log(good.out, bad.out, '놓친 것:', missed);

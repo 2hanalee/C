@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 웹툰 장 검사.  node check.mjs <project 폴더> [--type 독백형|대화형|장면형|안내형] [--shots <폴더>]
+// 웹툰 장 검사.  node check.mjs <project 폴더> [--type 독백형|대화형|장면형|안내형, 장마다 다르면 쉼표로] [--shots <폴더>]
 // 오류가 있으면 종료 코드 1. 경고는 알려주기만 한다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,13 +11,14 @@ const opt = (k) => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : undefined);
 if (!dir) { console.error('project 폴더를 지정하세요.'); process.exit(2); }
 const TYPES = { 독백형: { cuts: [3, 5], blank: [45, 55] }, 대화형: { cuts: [5, 7], blank: [35, 40] }, 장면형: { cuts: [7, 9], blank: [12, 25] }, 안내형: { cuts: [5, 7], blank: [20, 35] } };
 const type = opt('--type'), shots = opt('--shots');
-if (type && !TYPES[type]) { console.error(`유형은 ${Object.keys(TYPES).join(', ')} 중 하나입니다.`); process.exit(2); }
+const types = type?.split(',') ?? [];
+if (types.some((t) => !TYPES[t])) { console.error(`유형은 ${Object.keys(TYPES).join(', ')} 중 하나입니다.`); process.exit(2); }
 
 const index = JSON.parse(fs.readFileSync(path.join(dir, 'canvas.json'), 'utf8'));
 const files = index.order.filter((f) => (index.boards[f].page ?? 'toon') === 'toon');
 const browser = await chromium.launch();
 const tab = await browser.newPage({ viewport: { width: 1000, height: 8000 } });
-const errors = [], warnings = [], ids = {}, totals = { cuts: 0, blank: 0, names: 0, big: 0 };
+const errors = [], warnings = [], ids = {}, totals = { names: 0, big: 0, tallest: 0 }, pictures = [];
 let fontsMissing = false;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
@@ -60,10 +61,32 @@ for (const [n, file] of files.entries()) {
   const used = new Uint8Array(8000);
   for (const p of seen.parts) used.fill(1, Math.max(0, Math.round(p.y)), Math.min(8000, Math.round(p.b)));
   const cuts = seen.parts.filter((p) => p.kind === 'panel').length, blank = 100 - used.reduce((a, b) => a + b, 0) / 80;
-  totals.cuts += cuts; totals.blank += blank; totals.names += seen.parts.filter((p) => p.kind === 'name').length; totals.big += seen.parts.filter((p) => p.kind === 'big').length;
+  totals.names += seen.parts.filter((p) => p.kind === 'name').length; totals.big += seen.parts.filter((p) => p.kind === 'big').length;
+  totals.tallest = Math.max(totals.tallest, ...seen.parts.filter((p) => p.kind === 'panel').map((p) => p.b - p.y));
+  const kind = types.length > 1 ? types[n] : types[0];
+  if (kind) {
+    const b = Math.round(blank), range = TYPES[kind];
+    if (cuts < range.cuts[0] || cuts > range.cuts[1]) warnings.push(`${where}: 컷이 ${cuts}개입니다. ${kind}은 ${range.cuts.join('~')}개입니다.`);
+    if (b < range.blank[0] || b > range.blank[1]) warnings.push(`${where}: 빈 화면이 ${b}%입니다. ${kind}은 ${range.blank.join('~')}%입니다.`);
+  }
+  // 연출 경고 (guide/directing.md)
+  const say2 = seen.texts.filter((t) => t.kind === 'talk' || t.kind === 'tell').sort((a, b) => a.y - b.y);
+  for (let i = 0; i + 4 < say2.length; i++) if (say2[i + 4].b - say2[i].y < 2000) { warnings.push(`${where}: 폰 한 화면에 글이 5개 이상입니다. ${say(say2[i])}부터`); break; }
+  const side = (t) => { const c = (t.x + t.r) / 2; return c < 440 ? '왼쪽' : c > 560 ? '오른쪽' : ''; };
+  for (let i = 0; i + 2 < say2.length; i++) if (side(say2[i]) && side(say2[i]) === side(say2[i + 1]) && side(say2[i]) === side(say2[i + 2])) { warnings.push(`${where}: 글이 ${side(say2[i])}에 세 번 이어집니다. ${say(say2[i])}부터`); break; }
+  const gaps = []; let from = -1;
+  for (let y = 0; y <= 8000; y++) { if (y < 8000 && !used[y]) { if (from < 0) from = y; } else if (from >= 0) { if (y - from >= 80) gaps.push(y - from); from = -1; } }
+  for (let i = 0; i + 3 < gaps.length; i++) { const g = gaps.slice(i, i + 4); if (Math.max(...g) - Math.min(...g) < 60) { warnings.push(`${where}: 비슷한 간격(${g.join(', ')}px)이 네 번 이어집니다. 일부러 맞춘 게 아니면 바꿉니다.`); break; } }
   if (n === 0 && !seen.texts.some((t) => t.y < 1000)) errors.push('1장: 첫 1,000px 안에 글자가 없습니다.');
   console.log(`${where} ${file}: 컷 ${cuts}, 빈 화면 ${blank.toFixed(0)}%`);
-  if (shots) await tab.screenshot({ path: path.join(shots, file.replace('.dc.html', '.png')) });
+  if (shots) pictures.push(await tab.screenshot({ path: path.join(shots, file.replace('.dc.html', '.png')) }));
+}
+if (shots) { // 폰 화면(390×844) 단위로 자른 모음. 왼쪽 위부터 읽는다.
+  const total = files.length * 8000 * 0.39, frames = Math.ceil(total / 844);
+  const strip = pictures.map((b) => `<img src="data:image/png;base64,${b.toString('base64')}" style="display:block;width:390px">`).join('');
+  await tab.setViewportSize({ width: 6 * 410, height: Math.ceil(frames / 6) * 864 });
+  await tab.setContent(`<body style="margin:0;background:#c33;display:grid;grid-template-columns:repeat(6,390px);gap:20px">${Array.from({ length: frames }, (_, i) => `<div style="width:390px;height:844px;overflow:hidden"><div style="margin-top:${-844 * i}px">${strip}</div></div>`).join('')}</body>`);
+  await tab.screenshot({ path: path.join(shots, 'phone.png') });
 }
 await browser.close();
 
@@ -78,11 +101,7 @@ if (files.length < 2 || files.length > 4) warnings.push(`분량이 ${files.lengt
 if (totals.names > 4) warnings.push(`이름표가 ${totals.names}개입니다. 4개까지가 좋습니다.`);
 if (totals.big > 3) warnings.push(`큰 한마디가 ${totals.big}번입니다. 3번까지가 좋습니다.`);
 if (fontsMissing) warnings.push('웹 글꼴을 불러오지 못했습니다. 줄 너비가 실제와 다를 수 있습니다.');
-if (type) {
-  const c = totals.cuts / files.length, b = Math.round(totals.blank / files.length), { cuts, blank } = TYPES[type];
-  if (c < cuts[0] || c > cuts[1]) warnings.push(`한 장당 컷이 ${c.toFixed(1)}개입니다. ${type}은 ${cuts.join('~')}개입니다.`);
-  if (b < blank[0] || b > blank[1]) warnings.push(`빈 화면이 ${b}%입니다. ${type}은 ${blank.join('~')}%입니다.`);
-}
+if (totals.tallest < 1400) warnings.push(`가장 큰 컷이 ${Math.round(totals.tallest)}px입니다. 1,400px 넘는 보여주기 컷을 한 번은 둡니다.`);
 const empty = Object.entries(ids).filter(([, at]) => at.some((a) => a.empty)).map(([id]) => id);
 console.log(`칸 ${Object.keys(ids).length}개, 비어 있는 칸 ${empty.length}개${empty.length ? `: ${empty.join(', ')}` : ''}`);
 for (const w of warnings) console.log(`경고  ${w}`);

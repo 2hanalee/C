@@ -22,19 +22,22 @@ const rand = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 214748
 // src: 받은 그림의 주소(없으면 빈칸). at: 칸에 맞춰 자를 때 남길 중심(가로 세로).
 // slant: [왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래]를 안쪽으로 깎는 px. fade: 테두리 없이 위아래로 사라짐.
 export function panel({ id, y, x = 0, w = 1000, h, note = '', tint = '#c9cfd3', ink = '#2a3036', line = '#111', slant, fade, src, at = '50% 50%' }) {
-  const clip = slant && `polygon(0 ${slant[0]}px, 100% ${slant[1]}px, 100% calc(100% - ${slant[2]}px), 0 calc(100% - ${slant[3]}px))`;
   const mask = fade && 'linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent)';
   const frame = css({
     position: 'absolute', left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, boxSizing: 'border-box', overflow: 'hidden',
     ...(slant || fade ? {} : w >= 1000 ? { borderTop: `3px solid ${line}`, borderBottom: `3px solid ${line}` } : { border: `3px solid ${line}` }),
-    clipPath: clip, maskImage: mask, WebkitMaskImage: mask,
+    maskImage: mask, WebkitMaskImage: mask,
   });
   const hole = css({ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
     textAlign: 'center', background: tint, color: ink, fontFamily: FONTS.talk, fontSize: '30px', lineHeight: 1.4 });
   const inside = src
     ? `<img src="${esc(src)}" alt="${esc(note)}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: ${at}">`
     : `<div data-picture-slot style="${hole}">${id}${note ? `<br>${esc(note)}` : ''}</div>`;
-  return `<div data-kind="panel" data-id="${id}" style="${frame}">${inside}</div>`;
+  if (!slant) return `<div data-kind="panel" data-id="${id}" style="${frame}">${inside}</div>`;
+  const [a, b, c, d] = slant; // 틀은 자르고, 테두리 선은 그 위에 따로 긋는다
+  const cut = css({ position: 'absolute', inset: 0, overflow: 'hidden', clipPath: `polygon(0 ${a}px, 100% ${b}px, 100% calc(100% - ${c}px), 0 calc(100% - ${d}px))` });
+  const rule = `<svg aria-hidden="true" viewBox="0 0 ${w} ${h}" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"><path d="M0 ${a} L${w} ${b} M0 ${h - d} L${w} ${h - c}" stroke="${line}" stroke-width="3" fill="none"/></svg>`;
+  return `<div data-kind="panel" data-id="${id}" style="${frame}"><div style="${cut}">${inside}</div>${rule}</div>`;
 }
 
 function burst(seed = 7, n = 22, deep = 0.2) { // 가시 풍선 외곽선
@@ -54,7 +57,7 @@ function cloud(n = 11) { // 속마음 풍선 외곽선
   return `<path d="${d} Z"`;
 }
 
-// 말풍선. shape: round 보통 / burst 외침 / dark 위압 / faint 흘려듣는 말 / whisper 속삭임 / cloud 속마음
+// 말풍선. shape: round 보통 / burst 외침 / dark 위압 / faint 흘려듣는 말 / whisper 속삭임 / cloud 속마음 / plate 격식 있는 말(장식 상자)
 // tail: 'bl' 'br' 'tl' 'tr' (말하는 사람 쪽 모서리). 없으면 떠 있는 풍선.
 export function talk({ text, y, x, r, shape = 'round', tail, size = 38, weight = 500, seed }) {
   const dark = shape === 'dark', fill = dark ? '#0c0e11' : '#fff', ink = dark ? '#fff' : '#111', edge = dark ? '#fff' : '#111';
@@ -64,7 +67,8 @@ export function talk({ text, y, x, r, shape = 'round', tail, size = 38, weight =
     position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', boxSizing: 'border-box',
     padding: `${Math.round(size * pad[0])}px ${Math.round(size * pad[1])}px`, textAlign: 'center', whiteSpace: 'nowrap',
     fontFamily: FONTS.talk, fontSize: `${size}px`, fontWeight: weight, lineHeight: 1.4, color: ink,
-    ...(drawn ? {} : { background: fill, border: `${shape === 'whisper' ? '3px dashed' : '3px solid'} ${edge}`, borderRadius: '50%' }),
+    ...(drawn ? {} : { background: fill, border: `${shape === 'whisper' ? '3px dashed' : '3px solid'} ${edge}`, borderRadius: shape === 'plate' ? '0' : '50%' }),
+    ...(shape === 'plate' ? { outline: `2px solid ${edge}`, outlineOffset: '-14px' } : {}),
     ...(shape === 'faint' ? { filter: 'blur(1.6px)', opacity: 0.8 } : {}),
   });
   const back = drawn ? `<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">${shape === 'burst' ? burst(seed) : cloud()} fill="${fill}" stroke="${edge}" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` : '';
@@ -136,11 +140,11 @@ renderVals() { return {}; }
 }
 
 // 웹툰 장들을 저장한다. 첫 장은 Main, 다음은 P2, P3...  장끼리는 좌우로 80px 띄운다.
-export function save(dir, workTitle, pages) {
+export function save(dir, workTitle, pages, tabs = [{ id: 'toon', name: '웹툰' }, { id: 'script', name: '대본' }, { id: 'assets', name: '에셋 요청표' }]) {
   const root = path.join(dir, 'project');
   fs.mkdirSync(root, { recursive: true });
   const index = { v: 3, createdOnFiles: { v: 1, at: new Date().toISOString().slice(0, 19) + 'Z' }, title: workTitle, launch: { view: 'canvas', page: 'toon' },
-    pages: [{ id: 'toon', name: '웹툰' }, { id: 'script', name: '대본' }, { id: 'assets', name: '에셋 요청표' }], boards: {}, order: [], notes: {}, designSystems: [] };
+    pages: tabs, boards: {}, order: [], notes: {}, designSystems: [] };
   const at = {};
   pages.forEach((p, i) => {
     const file = p.file ?? (i ? `P${i + 1}.dc.html` : 'Main.dc.html'), on = p.on ?? 'toon', w = p.w ?? 1000, h = p.h ?? 8000;
