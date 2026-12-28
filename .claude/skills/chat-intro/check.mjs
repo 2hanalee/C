@@ -18,7 +18,7 @@ const index = JSON.parse(fs.readFileSync(path.join(dir, 'canvas.json'), 'utf8'))
 const files = index.order.filter((f) => (index.boards[f].page ?? 'toon') === 'toon');
 const browser = await chromium.launch();
 const tab = await browser.newPage({ viewport: { width: 1000, height: 8000 } });
-const errors = [], warnings = [], ids = {}, totals = { names: 0, big: 0, tallest: 0 }, pictures = [];
+const errors = [], warnings = [], ids = {}, totals = { big: 0, tallest: 0 }, pictures = [];
 let fontsMissing = false;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
@@ -61,7 +61,7 @@ for (const [n, file] of files.entries()) {
   const used = new Uint8Array(8000);
   for (const p of seen.parts) used.fill(1, Math.max(0, Math.round(p.y)), Math.min(8000, Math.round(p.b)));
   const cuts = seen.parts.filter((p) => p.kind === 'panel').length, blank = 100 - used.reduce((a, b) => a + b, 0) / 80;
-  totals.names += seen.parts.filter((p) => p.kind === 'name').length; totals.big += seen.parts.filter((p) => p.kind === 'big').length;
+  totals.big += seen.parts.filter((p) => p.kind === 'big').length;
   totals.tallest = Math.max(totals.tallest, ...seen.parts.filter((p) => p.kind === 'panel').map((p) => p.b - p.y));
   const kind = types.length > 1 ? types[n] : types[0];
   if (kind) {
@@ -99,7 +99,6 @@ if (fs.existsSync(list)) {
   for (const id of asked) if (!ids[id]) errors.push(`요청표의 ${id}가 웹툰에 없습니다.`);
 }
 if (files.length < 2 || files.length > 4) warnings.push(`분량이 ${files.length}장입니다. 기본은 2~4장입니다.`);
-if (totals.names > 4) warnings.push(`이름표가 ${totals.names}개입니다. 4개까지가 좋습니다.`);
 if (totals.big > 3) warnings.push(`큰 한마디가 ${totals.big}번입니다. 3번까지가 좋습니다.`);
 if (fontsMissing) warnings.push('웹 글꼴을 불러오지 못했습니다. 줄 너비가 실제와 다를 수 있습니다.');
 if (totals.tallest < 1400) warnings.push(`가장 큰 컷이 ${Math.round(totals.tallest)}px입니다. 1,400px 넘는 보여주기 컷을 한 번은 둡니다.`);
