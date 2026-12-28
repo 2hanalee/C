@@ -46,7 +46,7 @@ for (const [n, file] of files.entries()) {
   for (const t of seen.texts) {
     if (t.size < 30) errors.push(`${where}: 글자가 ${t.size}px입니다. 30px 이상이어야 합니다. ${say(t)}`);
     if (t.kind === 'talk' && t.rows.length > 3) errors.push(`${where}: 풍선이 ${t.rows.length}줄입니다. 3줄까지입니다. ${say(t)}`);
-    if (t.kind === 'talk' && t.rows.some((s) => [...s].length > 14)) errors.push(`${where}: 한 줄이 14자를 넘습니다. ${say(t)}`);
+    if (t.kind === 'talk' && t.rows.some((s) => [...s.replace(/[“”]/g, '')].length > 14)) errors.push(`${where}: 한 줄이 14자를 넘습니다. ${say(t)}`);
     if (t.y < 0 || t.b > 8000 || t.x < 0 || t.r > 1000) errors.push(`${where}: 글자가 장 밖으로 나갑니다. ${say(t)}`);
   }
   for (const t of seen.loose) if (t.size < 30) errors.push(`${where}: 소품 글자가 ${t.size}px입니다. "${t.text}"`);

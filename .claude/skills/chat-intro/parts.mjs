@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const FONTS = {
-  link: 'https://fonts.googleapis.com/css2?family=Dokdo&family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap',
-  talk: "'IBM Plex Sans KR', sans-serif", // 대사
-  tell: "'Gowun Batang', serif", // 나레이션, 한마디, 타이틀
+  link: 'https://fonts.googleapis.com/css2?family=Dokdo&family=Hahmlet:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap',
+  talk: "'Hahmlet', serif", // 대사. 나레이션과 같은 글꼴을 쓰고, 말인지 이야기인지는 풍선과 상자로 가른다
+  tell: "'Hahmlet', serif", // 나레이션, 한마디, 타이틀
   sfx: "'Dokdo', cursive", // 효과음
+  note: "'Noto Sans KR', sans-serif", // 빈칸 설명, 대본, 요청표 (작품 글자가 아닌 것)
 };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -29,7 +30,7 @@ export function panel({ id, y, x = 0, w = 1000, h, note = '', tint = '#c9cfd3', 
     maskImage: mask, WebkitMaskImage: mask,
   });
   const hole = css({ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-    textAlign: 'center', background: tint, color: ink, fontFamily: FONTS.talk, fontSize: '30px', lineHeight: 1.4 });
+    textAlign: 'center', background: tint, color: ink, fontFamily: FONTS.note, fontSize: '30px', lineHeight: 1.4 });
   const inside = src
     ? `<img src="${esc(src)}" alt="${esc(note)}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: ${at}">`
     : `<div data-picture-slot style="${hole}">${id}${note ? `<br>${esc(note)}` : ''}</div>`;
@@ -40,49 +41,75 @@ export function panel({ id, y, x = 0, w = 1000, h, note = '', tint = '#c9cfd3', 
   return `<div data-kind="panel" data-id="${id}" style="${frame}"><div style="${cut}">${inside}</div>${rule}</div>`;
 }
 
-function burst(seed = 7, n = 22, deep = 0.2) { // 가시 풍선 외곽선
+// 풍선 외곽선. 몸통과 꼬리를 한 선으로 잇는다. a, b는 가로세로 반지름(px), 가운데가 0,0.
+function outline(shape, a, b, tail, seed) {
   const next = rand(seed), pts = [];
-  for (let i = 0; i < n * 2; i++) {
-    const a = (i / (n * 2)) * Math.PI * 2, k = i % 2 ? 1 - deep - next() * 0.05 : 0.9 + next() * 0.1;
-    pts.push(`${(50 + 49 * k * Math.cos(a)).toFixed(1)},${(50 + 49 * k * Math.sin(a)).toFixed(1)}`);
+  if (shape === 'burst') { // 크고 적은 가시. 길이를 조금씩 다르게
+    const n = 13, turn = next() * 0.3;
+    for (let i = 0; i < n * 2; i++) {
+      const t = turn + (i / (n * 2)) * Math.PI * 2, k = i % 2 ? 0.76 + next() * 0.03 : 0.94 + next() * 0.12;
+      pts.push([a * k * Math.cos(t), b * k * Math.sin(t)]);
+    }
+  } else {
+    const n = shape === 'plate' ? 9 : tail ? 2.9 : 2; // 꼬리가 있으면 손으로 그린 듯 둥근 네모, 없으면 타원
+    const lean = tail && shape !== 'plate' ? 0.05 + next() * 0.04 : 0, way = next() < 0.5 ? 1 : -1;
+    for (let i = 0; i < 160; i++) {
+      const t = (i / 160) * Math.PI * 2, c = Math.cos(t), v = Math.sin(t);
+      const x = a * Math.sign(c) * Math.abs(c) ** (2 / n), y = b * Math.sign(v) * Math.abs(v) ** (2 / n);
+      pts.push([x, y * (1 + lean * way * (x / a) * Math.sign(y || 1))]);
+    }
   }
-  return `<polygon points="${pts.join(' ')}"`;
+  if (tail) { // 모서리 가까이에 짧고 뾰족한 꼬리를 끼운다
+    const sx = tail[1] === 'l' ? -1 : 1, sy = tail[0] === 't' ? -1 : 1, root = a - Math.min(a * 0.36, 78), half = 17;
+    const hit = pts.map(([x, y], i) => ({ i, x: x * sx, y: y * sy })).filter((p) => p.y > 0 && Math.abs(p.x - root) <= half);
+    const edge = pts.filter(([x, y]) => x * sx > 0 && y * sy > 0).map(([x, y]) => [x * sx, y * sy]).sort((p, q) => p[0] - q[0]);
+    const at = (x) => { const j = Math.max(1, edge.findIndex((p) => p[0] >= x)), [p, q] = [edge[j - 1], edge[j]]; return p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0] || 1); };
+    const tip = [root + 34, at(root) + 40], bend = (p, q, k) => [0.25, 0.5, 0.75].map((t) => [p[0] + (q[0] - p[0]) * t - k * Math.sin(Math.PI * t), p[1] + (q[1] - p[1]) * t]);
+    const near = [root - half, at(root - half)], far = [root + half, at(root + half)];
+    let horn = [near, ...bend(near, tip, 5), tip, ...bend(tip, far, 4), far].map(([x, y]) => [x * sx, y * sy]);
+    if (sx * sy > 0) horn = horn.reverse(); // 외곽선이 도는 방향에 맞춘다
+    const first = hit.length ? Math.min(...hit.map((p) => p.i)) : pts.findIndex(([x, y], i) => { const q = pts[(i + 1) % pts.length]; return y * sy > 0 && (x * sx - root) * (q[0] * sx - root) <= 0; }) + 1;
+    pts.splice(first, hit.length, ...horn);
+  }
+  return `<path d="M${pts.map(([x, y]) => `${(x + a).toFixed(1)} ${(y + b).toFixed(1)}`).join('L')}Z"`;
 }
-function cloud(n = 11) { // 속마음 풍선 외곽선
+function cloud(a, b, n = 11) { // 속마음 풍선 외곽선
   let d = '';
   for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2, X = (50 + 42 * Math.cos(a)).toFixed(1), Y = (50 + 40 * Math.sin(a)).toFixed(1);
-    d += i ? ` A 13 13 0 0 1 ${X} ${Y}` : `M ${X} ${Y}`;
+    const t = (i / n) * Math.PI * 2, X = (a * (1 + 0.84 * Math.cos(t))).toFixed(1), Y = (b * (1 + 0.8 * Math.sin(t))).toFixed(1);
+    d += i ? ` A ${(a * 0.26).toFixed(1)} ${(b * 0.26).toFixed(1)} 0 0 1 ${X} ${Y}` : `M ${X} ${Y}`;
   }
   return `<path d="${d} Z"`;
 }
+// 글자 너비 어림(px). 풍선 비율을 잡는 데만 쓴다. 글을 고치면 풍선은 글에 맞춰 늘어난다.
+const wide = (s, size) => [...s].reduce((sum, c) => sum + (/[가-힣♡]/.test(c) ? 0.89 : c === ' ' ? 0.24 : /[…]/.test(c) ? 0.8 : 0.42), 0) * size;
 
-// 말풍선. shape: round 보통 / burst 외침 / dark 위압 / faint 흘려듣는 말 / whisper 속삭임 / cloud 속마음 / plate 격식 있는 말(장식 상자)
-// tail: 'bl' 'br' 'tl' 'tr' (말하는 사람 쪽 모서리). 없으면 떠 있는 풍선.
-export function talk({ text, y, x, r, shape = 'round', tail, size = 38, weight = 500, seed }) {
+// 말풍선. shape: round 보통 / burst 외침 / dark 위압 / faint 흘려듣는 말 / whisper 속삭임 / cloud 속마음 / plate 격식 있는 말(각진 풍선)
+// tail: 'bl' 'br' 'tl' 'tr' (말하는 사람 쪽 모서리). 그림 속 인물이 하는 말에는 꼭 단다. 없으면 떠 있는 풍선.
+// quote: 큰따옴표. 나레이션과 글꼴이 같으므로 기본으로 붙인다.
+export function talk({ text, y, x, r, shape = 'round', tail, size = 40, weight = 600, seed, quote = true }) {
   const dark = shape === 'dark', fill = dark ? '#0c0e11' : '#fff', ink = dark ? '#fff' : '#111', edge = dark ? '#fff' : '#111';
-  const drawn = shape === 'burst' || shape === 'cloud';
-  const pad = shape === 'burst' ? [1.9, 2.6] : shape === 'cloud' ? [1.7, 2.2] : [1.15, 1.7];
+  const said = quote ? `“${text}”` : text, rows = said.split('/').map((t) => t.trim());
+  const tw = Math.max(...rows.map((t) => wide(t, size))) / 2, th = (rows.length * size * 1.22) / 2;
+  const [px, py] = shape === 'burst' ? [tw * 0.42 + size * 1.5, th * 0.5 + size * 1.25] : shape === 'cloud' ? [size * 2.2, size * 1.7]
+    : tail ? [size * 1.35, size * 1.05] : [tw * 0.12 + size * 1.3, th * 0.12 + size * 1.05];
+  const a = tw + px, b = th + py, own = seed ?? [...text].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 99991, 7) + 1;
   const box = css({
     position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', boxSizing: 'border-box',
-    padding: `${Math.round(size * pad[0])}px ${Math.round(size * pad[1])}px`, textAlign: 'center', whiteSpace: 'nowrap',
-    fontFamily: FONTS.talk, fontSize: `${size}px`, fontWeight: weight, lineHeight: 1.4, color: ink,
-    ...(drawn ? {} : { background: fill, border: `${shape === 'whisper' ? '3px dashed' : '3px solid'} ${edge}`, borderRadius: shape === 'plate' ? '0' : '50%' }),
-    ...(shape === 'plate' ? { outline: `2px solid ${edge}`, outlineOffset: '-14px' } : {}),
+    padding: `${Math.round(py)}px ${Math.round(px)}px`, textAlign: 'center', whiteSpace: 'nowrap',
+    fontFamily: FONTS.talk, fontSize: `${size}px`, fontWeight: weight, lineHeight: 1.22, letterSpacing: '-0.03em', color: ink,
     ...(shape === 'faint' ? { filter: 'blur(1.6px)', opacity: 0.8 } : {}),
   });
-  const back = drawn ? `<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">${shape === 'burst' ? burst(seed) : cloud()} fill="${fill}" stroke="${edge}" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` : '';
-  const flip = `${tail?.[1] === 'r' ? 'scaleX(-1) ' : ''}${tail?.[0] === 't' ? 'scaleY(-1)' : ''}`.trim();
-  const tip = tail ? `<svg aria-hidden="true" viewBox="0 0 60 60" style="${css({ position: 'absolute', width: '60px', height: '60px', overflow: 'visible',
-    [tail[1] === 'l' ? 'left' : 'right']: '24%', [tail[0] === 'b' ? 'bottom' : 'top']: drawn ? '-16px' : '-42px', transform: flip || undefined })}"><path d="M14 8 C 14 28, 8 42, 0 54 C 20 46, 36 30, 44 12" fill="${fill}" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/></svg>` : '';
-  return `<div data-kind="talk" data-shape="${shape}" style="${box}">${back}${tip}<div data-text style="position: relative">${lines(text)}</div></div>`;
+  const line = shape === 'cloud' ? cloud(a, b) : outline(shape, a, b, tail, own);
+  const back = `<svg aria-hidden="true" viewBox="0 0 ${(a * 2).toFixed(1)} ${(b * 2).toFixed(1)}" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">${line} fill="${fill}" stroke="${edge}" stroke-width="${tail ? 4 : 3}"${shape === 'whisper' ? ' stroke-dasharray="12 9"' : ''} vector-effect="non-scaling-stroke" stroke-linejoin="${shape === 'burst' ? 'miter' : 'round'}"/></svg>`;
+  return `<div data-kind="talk" data-shape="${shape}" style="${box}">${back}<div data-text style="position: relative">${lines(said)}</div></div>`;
 }
 
 // 나레이션 상자
 export const tell = ({ text, y, x, r, dark, size = 38 }) => `<div data-kind="tell" style="${css({
   position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', boxSizing: 'border-box', padding: '34px 44px', textAlign: 'center', whiteSpace: 'nowrap',
   background: dark ? '#0c0e11' : '#fff', color: dark ? '#fff' : '#111', border: `2px solid ${dark ? '#fff' : '#111'}`,
-  fontFamily: FONTS.tell, fontWeight: 700, fontSize: `${size}px`, lineHeight: 1.5 })}"><div data-text>${lines(text)}</div></div>`;
+  fontFamily: FONTS.tell, fontWeight: 600, fontSize: `${size}px`, lineHeight: 1.3, letterSpacing: '-0.03em' })}"><div data-text>${lines(text)}</div></div>`;
 
 // 이름표
 export const name = ({ of, who, y, x, r }) => `<div data-kind="name" style="${css({
@@ -162,6 +189,6 @@ export function sheet({ name: label, file, on, w = 1600, h, title: head, blocks 
   const body = blocks.map((b) => typeof b === 'string'
     ? (b.startsWith('## ') ? `<h2 style="margin: 28px 0 0; font-size: 32px; line-height: 1.4">${esc(b.slice(3))}</h2>` : `<p style="margin: 0; font-size: 24px; line-height: 1.6">${esc(b)}</p>`)
     : `<table style="width: 100%; border-collapse: collapse; font-size: 22px; line-height: 1.5; word-break: keep-all"><thead><tr>${b[0].map((c) => `<th style="${cell}; background: #e8ecee">${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.slice(1).map((row) => `<tr>${row.map((c, i) => `<td style="${cell}${i ? '' : '; white-space: nowrap'}">${i ? esc(c).replace(/S-\d+\w?/g, '<span style="white-space: nowrap">$&</span>') : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('\n');
-  const html = page({ name: label, sky: [[0, '#fff']], w, h, parts: [`<div style="padding: 64px; display: flex; flex-direction: column; gap: 20px; font-family: ${FONTS.talk}; color: #15191c"><h1 style="margin: 0; font-size: 48px; line-height: 1.3">${esc(head)}</h1>`, body, '</div>'] });
+  const html = page({ name: label, sky: [[0, '#fff']], w, h, parts: [`<div style="padding: 64px; display: flex; flex-direction: column; gap: 20px; font-family: ${FONTS.note}; color: #15191c"><h1 style="margin: 0; font-size: 48px; line-height: 1.3">${esc(head)}</h1>`, body, '</div>'] });
   return { name: label, file, on, w, h, html };
 }
