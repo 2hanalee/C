@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한 글자의 여행 시제품</title>
-<meta name="claude:search" content="상자 모양으로 만든 3D 컴퓨터 조작 시제품. 화면 속 3D 키보드의 키를 마우스로 하나씩 눌러 글자를 치고, 3D 마우스를 패드 위에서 밀어 모델 컴퓨터의 커서를 움직인다. 누른 키의 신호가 부품을 지나 모니터까지 가는 길이 보인다.">
+<meta name="claude:search" content="흰 스튜디오에 놓인 검은 데스크톱 컴퓨터의 3D 조작 시제품. 검은 데스크톱 컴퓨터가 흰 스튜디오에 놓여 있다. 화면 속 3D 키보드의 키를 마우스로 하나씩 눌러 글자를 치고, 3D 마우스를 패드 위에서 밀어 모델 컴퓨터의 커서를 움직인다. 누른 키의 신호가 부품을 지나 모니터까지 가는 길이 보인다.">
 <style>
-:root{color-scheme:light;--ink:#1b1a18;--blue:#2338d6;--paper:#f4f2ee;--ground:#d8d4cc}
+:root{color-scheme:light;--ink:#1b1a18;--blue:#1f5fe0;--paper:#ffffff;--ground:#eceded}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;word-break:keep-all}
@@ -17,7 +17,8 @@ h1{font-size:20px;line-height:1.2;margin:0}
 #tasks li::before{content:"";width:16px;height:16px;border:2px solid var(--ink);border-radius:50%;flex:none}
 #tasks li.done::before{background:var(--blue);border-color:var(--blue)}
 #tasks li.done{color:#5c5851}
-#stage{position:relative;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 42% 30%,#fbfbfb 0,#eeefef 55%,#d5d7d9 100%)}
+#loading{position:absolute;inset:0;display:grid;place-content:center;font-size:18px}
 canvas{display:block;position:absolute;inset:0;touch-action:none}
 button{font:inherit;color:inherit;min-height:44px;padding:0 14px;background:#fff;border:1.5px solid var(--ink);border-radius:6px;cursor:pointer}
 button:hover{background:#e4e7fd}
@@ -49,6 +50,7 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
   </ul>
 </header>
 <main id="stage">
+  <p id="loading">컴퓨터를 꺼내는 중이에요…</p>
   <button id="lift" hidden>들기</button>
   <div id="tag" hidden></div>
   <div id="toast" role="status" hidden></div>
@@ -64,7 +66,7 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
   </section>
 </main>
 <footer>
-  <div class="group"><button id="view-all">전체 보기</button><button id="view-keys">키보드 가까이</button></div>
+  <div class="group"><button id="view-all">전체 보기</button><button id="view-keys">키보드 가까이</button><button id="inside" aria-pressed="false">속 보기</button></div>
   <div class="group" role="group" aria-label="신호 속도"><span>신호</span><button id="slow" aria-pressed="true">천천히</button><button id="fast" aria-pressed="false">바로</button></div>
   <button id="mute" aria-pressed="false">소리 끄기</button>
   <button id="help-open" aria-expanded="false">조작 방법</button>

@@ -9,13 +9,14 @@ const shots = process.argv[2];
 
 const browser = await chromium.launch();
 const errors = [];
-async function open(width = 1280, height = 800) {
-  const page = await browser.newPage({ viewport: { width, height } });
+async function open(context, width = 1280, height = 800) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width, height });
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('request', (r) => /^https?:/.test(r.url()) && errors.push(`외부 요청: ${r.url()}`));
   await page.goto(page_url);
-  await page.waitForFunction(() => window.__probe?.renderer.info.render.frame > 3);
+  await page.waitForFunction(() => window.__probe?.renderer.info.render.frame > 1);
   return page;
 }
 const rect = (page, name) => page.evaluate((n) => __probe.rect(n), name);
@@ -40,7 +41,7 @@ async function cursorTo(page, x, y) {
       await page.mouse.move(mx, my);
       await page.mouse.down();
       const s = await state(page);
-      const pad = [22.5, 9.5];
+      const pad = [21, 10];
       await page.mouse.move(mx + (pad[0] - s.mouse[0]) * 12, my + (pad[1] - s.mouse[2]) * 9, { steps: 6 });
       await page.mouse.up();
       continue;
@@ -62,8 +63,8 @@ async function holdLeft(page) {
 }
 
 const tests = {
-  async '3D 키보드만으로 "안녕 Hello"를 친다'() {
-    const page = await open();
+  async '3D 키보드만으로 "안녕 Hello"를 친다'(context) {
+    const page = await open(context);
     await press(page, 'KeyD', 'KeyK', 'KeyS', 'KeyS', 'KeyU');
     await shot(page, 'journey');
     await press(page, 'KeyD', 'Space', 'Lang', 'ShiftLeft', 'KeyH', 'KeyE', 'KeyL', 'KeyL', 'KeyO');
@@ -74,8 +75,8 @@ const tests = {
     assert.equal(s.stats.keys, 14);
     await shot(page, 'typed');
   },
-  async '글자는 신호가 모니터에 도착해야 나타나고, 바로 모드에서는 즉시 나타난다'() {
-    const page = await open();
+  async '글자는 신호가 모니터에 도착해야 나타나고, 바로 모드에서는 즉시 나타난다'(context) {
+    const page = await open(context);
     await press(page, 'KeyD');
     assert.equal((await state(page)).text, '');
     await page.waitForFunction(() => __probe.sim.preview.text === 'ㅇ', null, { timeout: 8000 });
@@ -83,8 +84,8 @@ const tests = {
     await press(page, 'KeyK');
     assert.equal((await state(page)).text, '아');
   },
-  async '3D 마우스만으로 창을 옮기고 버튼을 누른다 (패드 끝 들기 포함)'() {
-    const page = await open();
+  async '3D 마우스만으로 창을 옮기고 버튼을 누른다 (패드 끝 들기 포함)'(context) {
+    const page = await open(context);
     await page.locator('#fast').click();
     await press(page, 'KeyD', 'KeyK');
     let { win } = await state(page);
@@ -108,8 +109,8 @@ const tests = {
     console.log(`   마우스 들기 ${s.stats.lifts}번`);
     await shot(page, 'moved');
   },
-  async '패드 끝에서 들고 옮기는 동안 커서는 움직이지 않는다'() {
-    const page = await open();
+  async '패드 끝에서 들고 옮기는 동안 커서는 움직이지 않는다'(context) {
+    const page = await open(context);
     const [x, y] = await center(page, 'body');
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -129,14 +130,14 @@ const tests = {
     assert.deepEqual(after.cursor, before.cursor);
     assert.ok(after.mouse[0] < before.mouse[0] - 3);
   },
-  async '실제 키보드로는 글자가 입력되지 않고 안내가 나온다'() {
-    const page = await open();
+  async '실제 키보드로는 글자가 입력되지 않고 안내가 나온다'(context) {
+    const page = await open(context);
     await page.keyboard.type('hello');
     assert.equal((await state(page)).text, '');
     assert.match(await page.locator('#toast').textContent(), /이 컴퓨터의 키보드/);
   },
-  async '키와 마우스 위의 드래그는 시점을 돌리지 않고, 빈 곳의 드래그는 돌린다'() {
-    const page = await open();
+  async '키와 마우스 위의 드래그는 시점을 돌리지 않고, 빈 곳의 드래그는 돌린다'(context) {
+    const page = await open(context);
     const before = await cam(page);
     for (const name of ['KeyG', 'body', 'left']) {
       const [x, y] = await center(page, name);
@@ -154,8 +155,8 @@ const tests = {
     await page.waitForTimeout(300);
     assert.notDeepEqual(await cam(page), before);
   },
-  async '1280×800 기본 시점에서 모든 키가 24×24px 이상이다'() {
-    const page = await open();
+  async '1280×800 기본 시점에서 모든 키가 24×24px 이상이다'(context) {
+    const page = await open(context);
     const codes = await page.evaluate(() => __probe.codes);
     const sizes = [];
     for (const c of codes) { const r = await rect(page, c); sizes.push([c, r.w, r.h]); }
@@ -164,8 +165,8 @@ const tests = {
     await shot(page, 'default');
     assert.deepEqual(small, []);
   },
-  async '720px 창의 키보드 가까이 보기'() {
-    const page = await open(720, 800);
+  async '720px 창의 키보드 가까이 보기'(context) {
+    const page = await open(context, 720, 800);
     await page.locator('#view-keys').click();
     await page.waitForFunction(() => __probe.settled(), null, { timeout: 15000 });
     const r = await rect(page, 'KeyG');
@@ -176,14 +177,16 @@ const tests = {
   },
 };
 
-// 시험은 서로 독립적이라 네 개씩 동시에 돌린다. ONLY=단어 로 골라 돌릴 수 있다.
+// 시험은 서로 독립적이라 두 개씩 동시에 돌린다. ONLY=단어 로 골라 돌릴 수 있다.
 let failed = 0;
 const queue = Object.entries(tests).filter(([name]) => name.includes(process.env.ONLY ?? ''));
-await Promise.all(Array.from({ length: 4 }, async () => {
+await Promise.all(Array.from({ length: 2 }, async () => {
   for (let job; (job = queue.shift());) {
     const [name, run] = job;
-    try { await run(); console.log(`통과  ${name}`); }
+    const context = await browser.newContext({ deviceScaleFactor: 0.5 }) /* 그래픽카드 없이도 빨리 그리게 */;
+    try { await run(context); console.log(`통과  ${name}`); }
     catch (e) { failed++; console.log(`실패  ${name}\n   ${e.stack.split('\n').slice(0, 9).join('\n   ')}`); }
+    await context.close(); // 열린 창마다 모델을 그리므로 바로 닫는다
   }
 }));
 if (errors.length) { failed++; console.log('페이지 오류:', errors); }

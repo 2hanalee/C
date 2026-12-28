@@ -13,3 +13,9 @@
 | USB 컨트롤러는 처리할 일이 생기면 CPU에 인터럽트로 알린다 | [ReactOS 블로그](https://www.reactos.org/blogs/interrupt-mechanism-ehci-vs-xhci) | 신호 경로 |
 
 **확인하지 않은 크기**: CPU, 냉각기, 그래픽 장치, 케이스, 모니터, 마우스는 시제품용으로 어림잡은 값이다.
+
+## 모델에 쓴 자료
+
+- 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (SIL Open Font License 1.1). 필요한 글자만 골라 페이지에 넣었다.
+- 그림, 상표, 제품 이름은 모두 새로 만들었다. 내려받은 3D 모델이나 사진은 없다.
+- 기판 배선과 부품 번호는 장식이다. 실제 회로가 아니다.

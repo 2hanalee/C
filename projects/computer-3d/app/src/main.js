@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sim, SCREEN } from './sim.js';
 import { drawScreen } from './screen.js';
-import { buildScene, mats, PAD, MOUSE } from './scene.js';
+import { buildScene, PAD, MOUSE } from './scene.js';
+import fontUrl from './assets/pretendard.woff2?inline';
 import { Journey } from './journey.js';
 import { play, sound } from './sound.js';
 
@@ -13,27 +14,36 @@ const LIFT_HEIGHT = 3;
 const PAD_TOP = 0.3;
 
 const stage = $('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 stage.prepend(renderer.domElement);
 const el = renderer.domElement;
 
 const sim = new Sim();
-const screenCanvas = Object.assign(document.createElement('canvas'), { width: SCREEN.w, height: SCREEN.h });
+const screenCanvas = Object.assign(document.createElement('canvas'), { width: SCREEN.w * 1.5, height: SCREEN.h * 1.5 });
 const g2d = screenCanvas.getContext('2d');
-const world = buildScene(screenCanvas, renderer.capabilities.getMaxAnisotropy());
-const { scene, keys, keyMats, mouse, body, left, tex } = world;
+g2d.scale(1.5, 1.5);
+const font = new FontFace('Pretendard', `url(${fontUrl})`);
+const [world] = await Promise.all([buildScene(renderer, screenCanvas), font.load().then((f) => document.fonts.add(f), () => {})]);
+const { scene, keys, mouse, tex, shell, named, leds } = world;
+$('loading').remove();
 const journey = new Journey(scene, world);
 
 // ── 시점 ─────────────────────────────────────────────
-const camera = new THREE.PerspectiveCamera(32, 1, 1, 600);
+const camera = new THREE.PerspectiveCamera(27, 1, 1, 600);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const FRONT = [V(-30, 0, 17), V(37, 0, 20)];
+world.named.tower.updateWorldMatrix(true, false);
+const TOWER = [-9.5, 9.5].flatMap((x) => [-19, 18].flatMap((y) => [0, 37].map((z) => world.named.tower.localToWorld(V(x, z, -y)))));
+const FRONT = [V(-30, 0, 19), V(35, 0, 20)];
 // 각 시점은 아래 점들이 모두 화면에 들어오도록 거리를 맞춘다
 const VIEWS = {
-  all: { dir: V(0, 0.88, 1), fit: [...FRONT, V(-37, 30, -20), V(15, 30, -20), V(52, 29, -18), V(20, 29, -30)] },
-  keys: { dir: V(0, 1.15, 1), fit: [...FRONT, V(-36, 11, -14), V(14, 11, -14)] },
+  all: { dir: V(0, 1.12, 1), fit: [...FRONT, V(-37, 38, -17), V(15, 38, -17), ...TOWER] },
+  keys: { dir: V(0, 1.15, 1), fit: [...FRONT, V(-36, 14, -12), V(14, 14, -12)] },
 };
 let view = 'all';
 let flight = null;
@@ -56,7 +66,7 @@ function fitView({ dir, fit }) {
     const half = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * dist;
     const [cx, cy] = [(box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2];
     target.add(V(cx * half * cam.aspect, cy * half, 0).applyQuaternion(cam.quaternion));
-    dist *= Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 / 0.97;
+    dist *= Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 / 0.985;
   }
   return { position: cam.position.copy(dir).setLength(dist).add(target), target };
 }
@@ -83,20 +93,20 @@ new ResizeObserver(() => {
 // ── 포인터 ───────────────────────────────────────────
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
-const glassless = (o) => o.isMesh && o.material !== mats.glass && o !== journey.dot;
 
 function aim(e) {
   const r = el.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
   ray.setFromCamera(ndc, camera);
 }
+// 누를 수 있는 것과 그 앞을 가릴 수 있는 겉면만 검사한다. 본체 속 부품까지 보면 느리다.
+const pickable = [];
+scene.traverse((o) => o.isMesh && (o.userData.kind || /^(tower|monitor)_/.test(o.userData.owner)) && pickable.push(o));
 function pick(e) {
   aim(e);
-  const meshes = [];
-  scene.traverseVisible((o) => glassless(o) && meshes.push(o));
-  return ray.intersectObjects(meshes, false)[0]?.object ?? null;
+  return ray.intersectObjects(pickable, false)[0]?.object ?? null;
 }
-const grabPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.5);
+const grabPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -3);
 const onDesk = (e) => { aim(e); return ray.ray.intersectPlane(grabPlane, new THREE.Vector3()); };
 
 let gesture = null; // 지금 누르고 있는 것
@@ -188,14 +198,17 @@ $('lift').onclick = () => {
 };
 
 // ── 키 입력과 신호 ───────────────────────────────────
+let shadowSpot = '';
 let slow = true;
+let seeInside = false; // '속 보기'를 켠 상태
+let keepOpenUntil = 0; // 연달아 칠 때 본체가 깜빡이지 않게 잠시 열어 둔다
 
 function pressKey(code, mesh) {
   play.key();
   const event = sim.press(code);
   if (!event) play.latch();
   else if (slow) {
-    journey.send(mesh.getWorldPosition(new THREE.Vector3()), () => { sim.apply(event); play.arrive(); refresh(); });
+    journey.send(mesh.getWorldPosition(new THREE.Vector3()), () => { sim.apply(event); play.arrive(); keepOpenUntil = performance.now() + 1800; refresh(); });
   } else sim.apply(event);
   refresh();
 }
@@ -240,6 +253,10 @@ function setSpeed(isSlow) {
 }
 $('slow').onclick = () => setSpeed(true);
 $('fast').onclick = () => setSpeed(false);
+$('inside').onclick = () => {
+  seeInside = !seeInside;
+  $('inside').setAttribute('aria-pressed', seeInside);
+};
 $('view-all').onclick = () => placeCamera('all');
 $('view-keys').onclick = () => placeCamera('keys');
 $('mute').onclick = () => {
@@ -269,32 +286,75 @@ function pin(node, at, dx, dy) {
   node.style.transform = `translate(${x}px,${y}px)`;
 }
 
+// 마우스를 올리거나 눌렀을 때의 모습
+const looks = (base, states) => Object.fromEntries([['idle', base], ...Object.entries(states).map(([k, [color, power]]) => {
+  const m = base.clone();
+  m.emissive.set(color);
+  m.emissiveIntensity = power;
+  return [k, m];
+})]);
+const shellMesh = (name) => {
+  let found;
+  named[name].traverse((o) => { if (o.isMesh && o.material.name === 'mouse_shell') found = o; });
+  return found;
+};
+const keyLook = looks(keys.get('KeyA').material, { hover: ['#2f6fed', 0.35], held: ['#2f6fed', 0.95] });
+const leftButton = shellMesh('mouse_left');
+const bodyShell = shellMesh('mouse_body');
+const leftRest = leftButton.position.y;
+const mouseLook = looks(leftButton.material, { hover: ['#2f6fed', 0.3], locked: ['#2f6fed', 1.1] });
+const led = (obj, on) => obj.traverse((o) => { if (o.isMesh) o.material.emissiveIntensity = on ? 1.8 : 0.05; });
+
 const heldKeys = () => new Set([
   gesture?.kind === 'key' && gesture.mesh.userData.code,
   sim.shift && 'ShiftLeft', sim.shift && 'ShiftRight', sim.ctrl && 'ControlLeft', sim.caps && 'CapsLock',
 ]);
 
 let drawn = '';
+let lastPose = '';
+let before = 0;
 function frame(now) {
+  // 느린 기기에서도 같은 시간에 끝나도록 지난 시간으로 움직임을 정한다
+  const dt = Math.min(0.25, (now - before) / 1000);
+  before = now;
+  const pull = (rate) => 1 - Math.exp(-dt * rate);
   if (flight) {
-    camera.position.lerp(flight.position, 0.14);
-    controls.target.lerp(flight.target, 0.14);
+    camera.position.lerp(flight.position, pull(9));
+    controls.target.lerp(flight.target, pull(9));
     if (camera.position.distanceTo(flight.position) < 0.05) flight = null;
   }
   controls.update();
   journey.update(now);
 
+  shell.target = seeInside || journey.label || now < keepOpenUntil ? 1 : 0;
+  const changed = shell.update(pull(9));
+
   const held = heldKeys();
+  let moving = Boolean(journey.label) || changed;
+  const ease = (obj, y, k) => {
+    const d = y - obj.position.y;
+    if (!d) return;
+    moving = true;
+    obj.position.y = Math.abs(d) < 0.002 ? y : obj.position.y + d * pull(k);
+  };
   for (const [code, mesh] of keys) {
     const isHeld = held.has(code);
-    mesh.material = isHeld ? keyMats.held : mesh === hovered ? keyMats.hover : keyMats.idle;
-    mesh.position.y += (mesh.userData.restY - (isHeld ? 0.5 : 0) - mesh.position.y) * 0.5;
+    mesh.material = isHeld ? keyLook.held : mesh === hovered ? keyLook.hover : keyLook.idle;
+    ease(mesh, mesh.userData.restY - (isHeld ? 0.3 : 0), 40);
   }
   const leftDown = locked || gesture?.kind === 'mouse-left';
-  left.material = locked ? mats.active : hovered === left ? mats.buttonHover : mats.button;
-  left.position.y += (1.1 - (leftDown ? 0.35 : 0) - left.position.y) * 0.5;
-  body.material = hovered === body || gesture?.kind === 'mouse-body' ? mats.buttonHover : mats.button;
-  mouse.position.y += (PAD_TOP + (lifted ? LIFT_HEIGHT : 0) - mouse.position.y) * 0.25;
+  const over = hovered?.userData.kind;
+  leftButton.material = locked ? mouseLook.locked : over === 'mouse-left' ? mouseLook.hover : mouseLook.idle;
+  ease(leftButton, leftRest - (leftDown ? 0.1 : 0), 40);
+  bodyShell.material = over === 'mouse-body' || gesture?.kind === 'mouse-body' ? mouseLook.hover : mouseLook.idle;
+  led(leds.caps, sim.caps);
+  led(leds.lang, sim.lang === 'ko');
+  // 그림자는 무언가 움직일 때만 다시 그린다
+  const spot = `${mouse.position.x},${mouse.position.z},${mouse.position.y.toFixed(2)}`;
+  if (spot !== shadowSpot) world.bendCable();
+  if (changed || spot !== shadowSpot) renderer.shadowMap.needsUpdate = true;
+  shadowSpot = spot;
+  ease(mouse, PAD_TOP + (lifted ? LIFT_HEIGHT : 0), 17);
 
   const caretOn = now % 1000 < 550;
   const stamp = `${sim.version}|${caretOn}`;
@@ -303,10 +363,13 @@ function frame(now) {
     drawScreen(g2d, sim, caretOn);
     tex.needsUpdate = true;
   }
-  renderer.render(scene, camera);
+  // 달라진 것이 있을 때만 그린다. 가만히 두면 커서가 깜빡일 때만 다시 그린다.
+  const pose = [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements.slice(0, 1), el.width, el.height].map((n) => n.toFixed(4)).join() + [stamp, spot, hovered?.id, gesture?.kind, locked, ...held].join();
+  if (moving || pose !== lastPose) renderer.render(scene, camera);
+  lastPose = pose;
 
   $('lift').hidden = !atEdge || lifted || gesture?.kind === 'mouse-body';
-  if (!$('lift').hidden) pin($('lift'), mouse.position, 44, -76);
+  if (!$('lift').hidden) pin($('lift'), mouse.position, 50, -84);
   $('tag').hidden = !journey.label;
   if (journey.label) {
     if ($('tag').textContent !== journey.label) $('tag').textContent = journey.label;
@@ -320,11 +383,11 @@ requestAnimationFrame(frame);
 
 /** 자동 시험에서 화면 속 위치를 찾을 때만 쓴다. 조작은 실제 포인터로 한다. */
 window.__probe = {
-  sim, camera, renderer, mouse, codes: [...keys.keys()],
+  sim, camera, renderer, mouse, shell, codes: [...keys.keys()],
   isLocked: () => locked,
   settled: () => !flight,
   rect(name) {
-    const mesh = keys.get(name) ?? { body, left }[name];
+    const mesh = keys.get(name) ?? { body: bodyShell, left: leftButton }[name];
     mesh.updateWorldMatrix(true, false);
     const { min, max } = (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox);
     const pts = [min.x, max.x].flatMap((x) => [min.z, max.z].map((z) => project(new THREE.Vector3(x, max.y, z).applyMatrix4(mesh.matrixWorld))));
