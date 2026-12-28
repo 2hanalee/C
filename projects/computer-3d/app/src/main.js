@@ -345,18 +345,18 @@ nest.onEvent = (name) => {
   if (name === 'boot') {
     if (!nest.practice) try { localStorage.setItem(FOUND, JSON.stringify([...nest.found])); } catch { /* 위와 같다 */ }
     if (nest.newRecord) try { localStorage.setItem(RECORD, nest.best); } catch { /* 위와 같다 */ }
-    hint('nest', '흰 ‘컴퓨터 켜기’ 버튼을 누르면 더 깊이 들어가요. 뜨거워지기 전에요!');
+    hint('nest', '흰 ‘컴퓨터 켜기’ 버튼을 누르면 더 깊이 들어가요. 아마 바로 죽을 거예요. 외워서 다시 하세요!');
   }
   refresh();
 };
 $('practice').onclick = () => { toggleHelp(false); nest.start(true); refresh(); };
-$('nest-exit').onclick = () => { nest.stop(); refresh(); };
+$('nest-exit').onclick = () => { nest.quit(); refresh(); };
 
 function refresh() {
   $('depth').hidden = !nest.active && nest.best < 2;
   $('depth-now').hidden = $('nest-exit').hidden = !nest.active;
   $('depth-best').hidden = nest.phase === 'gone';
-  $('depth-now').textContent = nest.phase === 'gone' ? '지금 몇 대째?' : `지금 ${nest.phase === 'result' ? nest.reached : nest.depth}대째`;
+  $('depth-now').textContent = nest.phase === 'gone' ? '지금 몇 대째?' : `지금 ${nest.phase === 'result' ? nest.reached : nest.depth}대째 · ${nest.deaths}번 죽음`;
   $('depth-best').textContent = `컴퓨터 속 컴퓨터 최고 ${nest.best}대째 · 만난 고장 ${nest.found.size}/${FAULT_COUNT}`;
   for (const [name, done] of Object.entries(sim.done)) {
     const li = $(`task-${name}`);

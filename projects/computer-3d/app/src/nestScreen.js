@@ -1,5 +1,5 @@
 // 컴퓨터 속 컴퓨터를 모니터 캔버스에 그린다.
-import { AD_SECONDS, FAULTS, FAULT_COUNT, Nest, VIEW } from './nest.js';
+import { AD_SECONDS, BOMB_R, CRUSH_SECONDS, DEATHS, EDGE, FAULTS, FAULT_COUNT, Nest, VIEW } from './nest.js';
 
 const FONT = 'Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 const { w: W, h: H } = VIEW;
@@ -48,15 +48,15 @@ export function tinyComputer(g, x, y, s, color) {
   box(g, { x: 14, y: 45, w: 32, h: 5 }, 2, '#14181d');
   g.restore();
 }
-function pointer(g, { x, y }) {
+function pointer(g, { x, y }, color = '#fff', rim = '#101418') {
   g.beginPath();
   for (const [a, b] of [[0, 0], [0, 40], [10, 31], [17, 47], [25, 43], [18, 28], [31, 27]]) g.lineTo(x + a, y + b);
   g.closePath();
   g.lineJoin = 'round';
   g.lineWidth = 6;
-  g.strokeStyle = '#101418';
+  g.strokeStyle = rim;
   g.stroke();
-  g.fillStyle = '#fff';
+  g.fillStyle = color;
   g.fill();
 }
 
@@ -77,9 +77,10 @@ function drawDesktop(g, nest, now) {
     g.fillStyle = '#343a42';
     g.fillRect(262, 300, 500, 14);
     g.fillStyle = '#fff';
-    g.fillRect(262, 300, 500 * Math.min(1, nest.time / 1.2), 14);
+    g.fillRect(262, 300, 500 * Math.min(1, nest.time / nest.bootTime), 14);
     if (nest.faults.length) text(g, `고장: ${nest.faults.map((f) => FAULTS[f].name).join(', ')}`, W / 2, 370, nest.faults.length > 2 ? 24 : 32, '#ffd45e', 'center');
     if (nest.fresh.length) text(g, '처음 보는 고장이에요!', W / 2, 430, 30, '#fff', 'center');
+    if (depth === nest.checkpoint && !nest.practice) text(g, '여기는 저장 지점. 죽으면 여기로 돌아와요', W / 2, 490, 30, '#8fe3b0', 'center');
     return;
   }
   if (nest.blocked) return GATES[nest.blocked](g, nest);
@@ -95,12 +96,13 @@ function drawDesktop(g, nest, now) {
   g.fillRect(230, 16, 560 * hot, 18);
   text(g, `${depth}대째`, W - 20, 26, 28, '#fff', 'right');
 
+  drawTraces(g, nest);
   const pressed = nest.press?.id;
   button(g, nest.offButton, '끄기', pressed === 'off', '#2a3038', '#fff', 32);
   for (const fake of nest.decoys) powerCard(g, fake, fake.label, pressed === fake.id, depth);
   const tired = nest.faults.includes('flee') && !nest.flees;
   const garbled = nest.has('glitch') && !nest.decoys.length && !nest.has('decoy');
-  powerCard(g, nest.next, garbled ? '컴퓨붥 켜긿' : tired ? '헉헉… 켜기' : '컴퓨터 켜기', pressed === 'next', depth);
+  powerCard(g, nest.next, garbled ? '컴퓨붥 켜긿' : tired ? '헉헉… 켜기' : '컴퓨터 켜기', pressed === 'next', depth, nest.has('decoy') ? false : nest.trap('swap'));
 
   for (const p of nest.popups) {
     box(g, { ...p, x: p.x + 6, y: p.y + 8 }, 8, 'rgba(0,0,0,.4)');
@@ -113,7 +115,7 @@ function drawDesktop(g, nest, now) {
 }
 
 /** '컴퓨터 켜기' 버튼. 작아지는 고장 때문에 크기를 네모에 맞춘다. */
-function powerCard(g, r, label, pressed, depth) {
+function powerCard(g, r, label, pressed, depth, off = false) {
   const s = r.w / 270;
   g.save();
   g.translate(r.x, r.y);
@@ -121,9 +123,77 @@ function powerCard(g, r, label, pressed, depth) {
   box(g, { x: 0, y: 6, w: 270, h: 150 }, 14, 'rgba(0,0,0,.35)');
   if (pressed) g.translate(0, 5);
   box(g, { x: 0, y: 0, w: 270, h: 150 }, 14, '#fff');
-  tinyComputer(g, 93, 14, 1.4, ground(depth + 1));
+  tinyComputer(g, 93, 14, 1.4, off ? '#14181d' : ground(depth + 1)); // 속이는 버튼은 그림 속 화면이 꺼져 있다
   text(g, label, 135, 118, 36, '#14181d', 'center');
   g.restore();
+}
+
+/** 이 대수에서 죽으면서 알아낸 것만 보여 준다 */
+function drawTraces(g, nest) {
+  const { graves, causes } = nest.stage;
+  if (causes.has('edge')) {
+    g.lineWidth = EDGE * 2;
+    g.strokeStyle = '#ff4b1f';
+    g.strokeRect(0, 50, W, H - 50);
+  }
+  if (causes.has('bomb')) {
+    g.beginPath();
+    g.arc(nest.bomb.x, nest.bomb.y, BOMB_R, 0, 7);
+    g.fillStyle = 'rgba(10,12,16,.45)';
+    g.fill();
+  }
+  for (const { x, y } of graves.slice(-6)) {
+    text(g, '×', x, y, 52, '#14181d', 'center');
+    text(g, '여기서 죽음', x, y + 32, 20, '#fff', 'center');
+  }
+}
+
+function drawTraps(g, nest) {
+  if (nest.trap('chaser') && !nest.calm) {
+    const { x, y } = nest.chaser;
+    pointer(g, { x, y }, '#101418', '#ff4b1f');
+  }
+  const { crush, eye } = nest;
+  if (crush && !crush.done) {
+    const y = (H - 90) * (crush.time / CRUSH_SECONDS) ** 2;
+    g.fillStyle = '#12161b';
+    g.fillRect(crush.x, y, crush.w, 66);
+    g.fillStyle = '#ff4b33';
+    g.fillRect(crush.x + 16, y + 22, crush.w - 32, 18);
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const s = crush.w / 10;
+      g.moveTo(crush.x + i * s, y + 66);
+      g.lineTo(crush.x + (i + 0.5) * s, y + 92);
+      g.lineTo(crush.x + (i + 1) * s, y + 66);
+    }
+    g.fillStyle = '#c9d0d7';
+    g.fill();
+  }
+  if (eye) {
+    // 감시하는 눈: 감겨 있다가 뜨면 움직이면 안 된다
+    const open = eye === 'open' ? 1 : eye === 'soon' ? 0.35 : 0.06;
+    g.beginPath();
+    g.ellipse(W / 2, 108, 62, 40 * open + 2, 0, 0, 7);
+    g.fillStyle = '#fff';
+    g.fill();
+    g.lineWidth = 6;
+    g.strokeStyle = '#101418';
+    g.stroke();
+    if (open > 0.3) { g.beginPath(); g.arc(W / 2, 108, 24 * open, 0, 7); g.fillStyle = '#ff2a12'; g.fill(); }
+    if (eye !== 'shut') text(g, eye === 'open' ? '움직이면 죽어요!' : '눈을 뜨려고 해요', W / 2, 176, 32, '#fff', 'center');
+  }
+  if (nest.asking) {
+    fill(g, 'rgba(6,8,12,.55)');
+    const r = { x: 262, y: 160, w: 500, h: 280 };
+    box(g, r, 10, '#f1f2f3');
+    box(g, { ...r, h: 46 }, 10, BLUE);
+    text(g, '확인', r.x + 18, r.y + 24, 28, '#fff');
+    text(g, '컴퓨터를 켜지 말까요?', W / 2, 262, 42, '#14181d', 'center');
+    const [yes, no] = nest.askButtons;
+    button(g, yes, '예', nest.press?.id === 'yes', BLUE, '#fff', 36);
+    button(g, no, '아니요', nest.press?.id === 'no', '#fff', '#14181d', 36);
+  }
 }
 
 const fill = (g, color) => { g.fillStyle = color; g.fillRect(0, 0, W, H); };
@@ -135,12 +205,12 @@ const GATES = {
     text(g, '컴퓨터가 삐졌습니다', 70, 130, 64, '#fff');
     text(g, `너무 깊이 들어와서 ${nest.depth}대째 컴퓨터가 멈췄어요.`, 70, 220, 32, '#fff');
     text(g, `달래려면 키보드에서 ${nest.blueKeyName} 키를 누르세요.`, 70, 310, 40, '#fff');
-    text(g, nest.gate.wrong ? `그 키 말고요. (${nest.gate.wrong}번 틀림)` : '오류 코드: COMPUTER_IN_COMPUTER', 70, 400, 30, '#cfe0ff');
+    text(g, '다른 키를 누르면 더 삐져요. 기회는 한 번', 70, 400, 30, '#cfe0ff');
   },
   update(g, { gate }) {
     fill(g, '#15604a');
     const p = Math.floor(gate.done * 100);
-    const line = p < 25 ? '3D 마우스를 마구 흔들면 빨라져요' : p < 50 ? '좋아요, 더 흔들어요!' : p < 75 ? '컴퓨터가 어지러워하지만 계속해요' : '거의 다 됐어요. 진짜예요';
+    const line = gate.undone && p < 55 ? '업데이트를 되돌리는 중… 다시 흔들어요' : p < 25 ? '3D 마우스를 마구 흔들면 빨라져요' : p < 50 ? '좋아요, 더 흔들어요!' : p < 75 ? '컴퓨터가 어지러워하지만 계속해요' : '거의 다 됐어요. 진짜예요';
     text(g, `업데이트 ${p}%`, W / 2, 180, 84, '#fff', 'center');
     g.fillStyle = 'rgba(0,0,0,.35)';
     g.fillRect(162, 270, 700, 34);
@@ -155,7 +225,7 @@ const GATES = {
     text(g, '비밀번호를 입력하세요', 90, 130, 54, '#fff');
     box(g, { x: 90, y: 210, w: 480, h: 96 }, 10, '#fff');
     text(g, '●'.repeat(gate.typed), 116, 260, 52, '#14181d');
-    text(g, gate.wrong ? '틀렸어요. 처음부터 다시!' : '3D 키보드로 한 글자씩 눌러요', 90, 360, 32, gate.wrong ? '#ffd45e' : '#fff');
+    text(g, '한 글자라도 틀리면 끝이에요', 90, 360, 32, '#fff');
     g.save();
     g.translate(780, 300);
     g.rotate(0.09);
@@ -178,15 +248,15 @@ const GATES = {
     for (let i = 0; i < 4; i++) tinyComputer(g, 80 + i * 150, 270 - i * 14, 2.1 - i * 0.35, ground(i + 2));
     text(g, '한 대 값에 열두 대. 전기 요금은 별도.', 60, 480, 28, '#4d3f00');
     const left = Math.ceil(AD_SECONDS - nest.gate.since);
-    if (left > 0) text(g, `${left}초 뒤 건너뛰기`, 990, 490, 34, '#14181d', 'right');
-    else button(g, nest.skipButton, '건너뛰기', nest.press?.id === 'skip', '#14181d', '#fff', 38);
+    if (left > 0) text(g, `${left}초 남음`, 845, 424, 28, '#14181d', 'center');
+    button(g, nest.skipButton, '건너뛰기', nest.press?.id === 'skip', '#14181d', '#fff', 38);
   },
   captcha(g, nest) {
     fill(g, '#e9ecef');
     g.fillStyle = BLUE;
     g.fillRect(0, 0, W, 150);
     text(g, '컴퓨터를 모두 고르세요 (2개)', 60, 60, 50, '#fff');
-    text(g, nest.gate.wrong ? '그건 컴퓨터가 아니에요. 서운해하겠네요.' : '당신이 진짜 컴퓨터인지 확인하는 중이에요', 60, 114, 28, '#fff');
+    text(g, '하나라도 틀리면 컴퓨터가 아닌 걸로 볼게요', 60, 114, 28, '#fff');
     for (const t of nest.gate.tiles) {
       box(g, t, 8, t.chosen ? '#bfe6c8' : nest.press?.id === t.id ? '#d5dbe2' : '#fff');
       g.save();
@@ -230,7 +300,7 @@ const APPLIANCES = {
 function drawResult(g, nest) {
   g.fillStyle = '#0d1014';
   g.fillRect(0, 0, W, H);
-  text(g, '전부 꺼졌어요', W / 2, 80, 40, '#fff', 'center');
+  text(g, `${nest.deaths}번 죽고 여기까지 왔어요`, W / 2, 80, 40, '#fff', 'center');
   text(g, `${nest.reached}대째`, W / 2, 175, 110, '#fff', 'center');
   text(g, nest.newRecord ? '새 기록이에요!' : `최고 기록은 ${nest.best}대째`, W / 2, 270, 36, nest.newRecord ? '#ffd45e' : '#b9c0c8', 'center');
   text(g, `지금까지 만난 고장 ${nest.found.size}/${FAULT_COUNT}`, W / 2, 335, 32, '#b9c0c8', 'center');
@@ -278,12 +348,13 @@ export function drawNest(g, nest, now) {
   drawDesktop(b, nest, now);
   if (nest.has('dark') && !nest.blocked) {
     const { x, y } = nest.cursor;
-    const light = b.createRadialGradient(x, y, 60, x, y, 190);
+    const light = b.createRadialGradient(x, y, 40, x, y, 140);
     light.addColorStop(0, 'rgba(4,5,8,0)');
     light.addColorStop(1, 'rgba(4,5,8,.97)');
     b.fillStyle = light;
     b.fillRect(0, 50, W, H - 50);
   }
+  if (nest.phase === 'play' && !nest.blocked) drawTraps(b, nest); // 어두운 화면에서도 함정은 보여야 한다
   if (nest.phase === 'play' && !['blue', 'password', 'power'].includes(nest.blocked)) {
     pointer(b, nest.cursor);
     if (nest.has('clones')) {
@@ -319,11 +390,16 @@ function paint(g, nest, r, now) {
   g.beginPath();
   g.rect(r.x, r.y, r.w, r.h);
   g.clip();
-  if (nest.phase === 'crash') {
-    const off = nest.depth < nest.reached;
+  if (nest.phase === 'dead') {
+    const off = nest.depth < nest.diedAt;
     g.fillStyle = off ? '#0b0d10' : '#1747b8';
     g.fillRect(r.x, r.y, r.w, r.h);
-    text(g, off ? '픽' : '과열!', W / 2, r.y + r.h / 2, 90, '#fff', 'center');
+    const y = r.y + r.h / 2;
+    text(g, off ? '픽' : '죽었어요', W / 2, off ? y : y - 80, 90, '#fff', 'center');
+    if (!off) {
+      text(g, DEATHS[nest.cause], W / 2, y + 10, 40, '#ffd45e', 'center');
+      text(g, `${nest.deaths}번째 · ${nest.returnTo}대째로 돌아가요`, W / 2, y + 80, 32, '#cfe0ff', 'center');
+    }
     g.restore();
     return;
   }
