@@ -112,6 +112,12 @@ export const tell = ({ text, y, x, r, dark, size = 38 }) => `<div data-kind="tel
   background: dark ? '#0c0e11' : '#fff', color: dark ? '#fff' : '#111', border: `2px solid ${dark ? '#fff' : '#111'}`,
   fontFamily: FONTS.tell, fontWeight: 700, fontSize: `${size}px`, lineHeight: 1.16, letterSpacing: '-0.05em' })}"><div data-text>${lines(text)}</div></div>`;
 
+// 상자 없는 목소리. 화면에 보이지 않는 사람의 말이나 되풀이 문장을 빈 바탕 위에 글자만 띄운다.
+// 풍선(그 자리에서 보이는 사람의 말), 상자(이야기하는 사람의 말)와 구분된다. quote: 말이면 큰따옴표를 붙인다.
+export const voice = ({ text, y, x, r, size = 38, color = '#eef2f6', quote = true }) => `<div data-kind="voice" style="${css({
+  position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', textAlign: 'center', whiteSpace: 'nowrap', color,
+  fontFamily: FONTS.tell, fontWeight: 700, fontSize: `${size}px`, lineHeight: 1.3, letterSpacing: '-0.05em' })}"><div data-text>${lines(quote ? `“${text}”` : text)}</div></div>`;
+
 // 이름표
 export const name = ({ of, who, y, x, r }) => `<div data-kind="name" style="${css({
   position: 'absolute', ...across({ x, r }), top: `${y}px`, width: 'max-content', boxSizing: 'border-box', padding: '22px 36px', background: '#fff', color: '#111',

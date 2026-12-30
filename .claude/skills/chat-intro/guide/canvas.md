@@ -7,7 +7,7 @@
 4. 올린 화면을 한 번 확인하고 링크를 준다.
 
 ```js
-import { panel, talk, tell, name, big, sfx, prop, title, sheet, save } from '<저장소>/.claude/skills/chat-intro/parts.mjs';
+import { panel, talk, tell, voice, name, big, sfx, prop, title, sheet, save } from '<저장소>/.claude/skills/chat-intro/parts.mjs';
 const p1 = { name: '1장', sky: [[0, '#0d1218'], [7000, '#0d1218'], [8000, '#eef2f0']], parts: [
   talk({ text: '첫마디는 / 여기', y: 480, shape: 'dark', size: 50 }),
   panel({ id: 'S-01', note: '칸 설명', y: 1400, h: 1100 }),
@@ -22,6 +22,7 @@ save('<임시 폴더>/작품', '제목', [p1, p2, script, assets]); // script, a
 | `panel` | 그림 칸 | `slant` 사선, `fade` 테두리 없이 번짐, `tint`·`ink` 빈칸 색, `line` 테두리 색 |
 | `talk` | 말풍선 | `round` 보통, `burst` 외침, `dark` 위압·화면 밖, `faint` 흘려듣는 말, `whisper` 속삭임, `cloud` 속마음, `plate` 격식(각진 풍선). `tail` 꼬리 |
 | `tell` | 나레이션 상자 | `dark` |
+| `voice` | 상자 없는 목소리 | 화면에 안 보이는 사람의 말, 되풀이 문장. `quote: false`면 따옴표 없이. 말 개수 검사에 들어간다 |
 | `name` | 이름표 | 소속과 이름 |
 | `big` | 큰 한마디 | 작품 전체 3번까지 |
 | `sfx` | 효과음 | `turn`으로 소리 방향, 칸보다 뒤에 적어야 위에 보인다 |
