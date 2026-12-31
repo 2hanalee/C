@@ -87,3 +87,21 @@ Lonely Madman에서 잰 것 [추천작, 2026-12-30]:
 - Sleepy-C(전지적 독자 시점 작화팀) 인터뷰: https://www.comicsbeat.com/interview-sleepy-c-team-on-webtoon-production-process-and-omniscient-readers-viewpoint/
 - 69Michi(작가) 강좌: https://tips.clip-studio.com/en-us/articles/4143
 - WEBTOON 창작자 안내서: https://webtoons-static.pstatic.net/creator101/en/pdf/Creators-Resource-Handbook-Updated.pdf
+
+## 기본 기준작
+사용자가 정한 기본 기준은 『그렇다 해도 마법소녀다!』(`16501`~`16506`)와 『탐정 아카데미 19th』(`16496`~`16499`)다. 그림, 문구, 구도는 옮기지 않고 아래 문법만 쓴다.
+
+| 폭 1000px으로 맞춰 잰 값 | 마법소녀 | 19th | 맞출 범위 |
+|---|---|---|---|
+| 빈 화면 비율 | 50% | 40% | 40~50% |
+| 빈 간격의 중앙값 | 432px | 236px | 240~430px |
+| 300px 넘는 간격의 비율 | 74% | 40% | 40% 이상 |
+
+빈 화면은 가로줄 전체가 거의 한 색인 줄을 센 것이고, 간격은 60px 이상만 셌다.
+
+- 컷은 반듯한 직사각형이 기본이다. 사선은 여러 인물을 빠르게 늘어놓거나 둘을 맞세울 때만 쓴다.
+- 풍선과 이름표는 컷의 위아래 모서리에 절반쯤 걸친다. 얼굴은 가리지 않는다.
+- 화면에 보이는 인물의 말은 꼬리 달린 둥근 풍선, 화면 밖의 말은 꼬리 없는 타원, 외침은 톱니로 나눈다.
+- 나레이션과 핵심 한 줄은 컷 사이 빈 곳에 혼자 둔다. 핵심 한 줄은 상자 없이 크게 쓴다.
+- 분위기가 바뀌는 곳은 흰색과 검은색을 길게 잇는다.
+- 마지막 장은 간격을 더 벌려 느리게 끝낸다.
