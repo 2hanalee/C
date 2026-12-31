@@ -1,15 +1,13 @@
-# 사용자 에셋 원본(용량·권리 문제로 기본 제외, 필요 시 개별 해제)
-assets/characters/**/*.png
-assets/backgrounds/**/*.png
-assets/backgrounds/**/*.jpg
+# 저장소가 공개라서 아래는 커밋하지 않는다
+# 사용자 에셋 원본
+assets/**
+!assets/**/
+!assets/README.md
+!assets/**/.gitkeep
+# 세계관, 원고, 대본, 장면별 작업물
+knowledge/private/
+episodes/*/
 
-# 렌더링 결과물
 output/
-
 node_modules/
 .DS_Store
-
-# 사용자 세계관 설정과 시나리오(미공개 창작물): 저장소가 public이므로 커밋하지 않는다
-knowledge/private/
-# 장면별 해석·콘티(미공개 창작물)
-episodes/*/
